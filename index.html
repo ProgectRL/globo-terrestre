@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Globo terrestre</title>
+<meta name="description" content="Globo terrestre 3D interattivo con carta fisica e politica sovrapponibili.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atlante da scrivania, sobrio e preciso
+   IDEA: il globo da studio con il suo cartiglio a lato
+   PICTURE: il globo 3D stesso, grande, nel cielo notturno
+   COLOUR and TYPE: blu notte, carta d'atlante; Alegreya e Alegreya Sans
+   LAYOUT: globo a tutta area, cartiglio a destra; sotto 760px cartiglio sotto il globo */
+:root{color-scheme:dark;--bg:#0b1326;--panel:#f4efe2;--ink:#1d2433;--soft:#5b6272;--line:#d8cfb8;--acc:#1f5fa8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 35% 40%,#1a2a4d 0%,#0b1326 55%,#060a15 100%);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:100vh;height:100dvh}
+.stage{position:relative;overflow:hidden}
+#globo{position:absolute;inset:0}
+.stelle{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(1px 1px at 12% 18%,#fff8,transparent),radial-gradient(1px 1px at 72% 12%,#fff6,transparent),radial-gradient(1.5px 1.5px at 85% 64%,#fff7,transparent),radial-gradient(1px 1px at 30% 82%,#fff5,transparent),radial-gradient(1px 1px at 56% 30%,#fff4,transparent),radial-gradient(1px 1px at 8% 60%,#fff6,transparent),radial-gradient(1.5px 1.5px at 44% 92%,#fff5,transparent),radial-gradient(1px 1px at 93% 26%,#fff6,transparent)}
+#attesa{position:absolute;inset:0;display:grid;place-items:center;color:#cfe0ff;font-size:17px;pointer-events:none;padding:24px;text-align:center;text-wrap:balance}
+.pannello{background:var(--panel);overflow-y:auto;padding:22px 22px 28px;border-left:1px solid #0003}
+h1{font:700 32px/1.05 Alegreya,Georgia,serif;margin:0 0 4px}
+.sotto{color:var(--soft);margin:0 0 18px}
+h2{font:700 22px/1.15 Alegreya,Georgia,serif;margin:0 0 6px}
+h3{font:500 15px/1.2 "Alegreya Sans",sans-serif;color:var(--soft);margin:20px 0 8px}
+input[type=search]{width:100%;font:16px "Alegreya Sans",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fffdf7;color:var(--ink);min-height:44px}
+input:focus-visible,button:focus-visible,label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.mix{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-weight:500}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.preset{display:flex;gap:6px;margin-top:2px}
+.preset button,.azioni button{flex:1;font:500 15px "Alegreya Sans",sans-serif;min-height:40px;border:1px solid var(--line);background:#fffdf7;color:var(--ink);border-radius:8px;cursor:pointer}
+.preset button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.voci{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+.voci label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;border-radius:6px}
+.voci input{width:18px;height:18px;accent-color:var(--acc)}
+.scheda{background:#fffdf7;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:18px}
+.scheda dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 0}
+.scheda dt{color:var(--soft)}
+.scheda dd{margin:0;font-variant-numeric:tabular-nums}
+.nota{font-size:14px;color:var(--soft);margin:6px 0 0}
+.avviso{font-size:14px;color:#7a3b00;margin:8px 0 0}
+.legenda .barra{height:12px;border-radius:3px;background:linear-gradient(90deg,#78a66a 0%,#96ba76 10%,#c4d08c 22%,#e2d898 34%,#debe7e 46%,#c89860 60%,#aa764e 74%,#926854 86%,#f0eeec 100%)}
+.legenda .tacche{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);white-space:nowrap}
+.mare{height:12px;border-radius:3px;background:linear-gradient(90deg,#a9cdea,#4f86bd,#1c3c70);margin-top:10px}
+.azioni{display:flex;gap:6px;margin-top:16px}
+details{margin-top:18px;font-size:14px;color:var(--soft)}
+summary{cursor:pointer;min-height:32px}
+details a{color:var(--acc)}
+/* etichette sul globo */
+.et{pointer-events:none;white-space:nowrap;transform:translateY(-50%);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fffc;color:#1b1f2a;font:500 12px/1 "Alegreya Sans",sans-serif}
+.et.stato{font:700 12px/1 "Alegreya Sans",sans-serif;font-variant:small-caps;letter-spacing:.04em;font-size:13px}
+.et.stato.g{font-size:15px}
+.et.pt{width:0;height:0;overflow:visible}
+.et.pt i{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border:1.5px solid #1b1f2a;background:#fff;border-radius:50%}
+.et.pt span{position:absolute;left:7px;top:-.55em;line-height:1.1}
+.et.vetta i{border:0;background:none;border-radius:0;width:0;height:0;left:-5px;top:-5px;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid #5a3415}
+.et.mare{font:italic 500 13px/1 Alegreya,serif;color:#163f73;text-shadow:0 0 3px #e8f2ff,0 0 6px #e8f2ffcc}
+.et.mare.oc{font-size:17px;letter-spacing:.12em}
+.et.reg{font:italic 500 13px/1 Alegreya,serif;color:#5a3415;text-shadow:0 0 3px #fff6e6,0 0 6px #fff6e6cc}
+.et.vetta small{color:#5a3415;margin-left:3px;font-size:11px}
+@media(max-width:760px){
+ body{overflow:auto}
+ .app{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto}
+ .pannello{border-left:0;border-top:1px solid #0003}
+ h1{font-size:28px}
+}
+@media(max-width:600px){.et{font-size:11px}.et.stato{font-size:11px}.et.stato.g{font-size:13px}.et.mare,.et.reg{font-size:12px}.et.mare.oc{font-size:14px;letter-spacing:.06em}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="stage" id="stage">
+  <div class="stelle"></div>
+  <div id="globo" role="img" aria-label="Globo terrestre interattivo: trascina per ruotare, scorri o pizzica per ingrandire"></div>
+  <div id="attesa">Carico il globo…</div>
+ </div>
+ <aside class="pannello">
+  <h1>Globo terrestre</h1>
+  <p class="sotto">Carta fisica e politica. Trascina per ruotare, scorri per ingrandire, tocca uno Stato.</p>
+
+  <label for="cerca" class="nota" style="display:block;margin-bottom:4px">Cerca uno Stato</label>
+  <input type="search" id="cerca" list="elenco" placeholder="Es. Italia, Giappone, Perù" autocomplete="off">
+  <datalist id="elenco"></datalist>
+
+  <h3>Carta</h3>
+  <div class="mix"><span>Fisica</span><input type="range" id="mix" min="0" max="100" value="0" aria-label="Fusione tra carta fisica e politica"><span>Politica</span></div>
+  <div class="preset" id="preset">
+   <button data-v="0" aria-pressed="true">Fisica</button><button data-v="45" aria-pressed="false">Mista</button><button data-v="100" aria-pressed="false">Politica</button>
+  </div>
+
+  <h3>Livelli</h3>
+  <div class="voci">
+   <label><input type="checkbox" id="confini" checked>Confini</label>
+   <label><input type="checkbox" id="idro" checked>Fiumi e laghi</label>
+   <label><input type="checkbox" id="grid">Reticolato</label>
+   <label><input type="checkbox" id="bump" checked>Rilievo 3D</label>
+  </div>
+
+  <h3>Nomi</h3>
+  <div class="voci">
+   <label><input type="checkbox" id="n-stati" checked>Stati</label>
+   <label><input type="checkbox" id="n-cap" checked>Capitali</label>
+   <label><input type="checkbox" id="n-mari" checked>Mari e oceani</label>
+   <label><input type="checkbox" id="n-reg" checked>Monti e regioni</label>
+   <label><input type="checkbox" id="n-vette">Vette</label>
+   <label><input type="checkbox" id="ruota">Rotazione</label>
+  </div>
+
+  <section class="scheda" id="scheda" aria-live="polite">
+   <h2>Nessuno Stato scelto</h2>
+   <p class="nota">Tocca uno Stato sul globo, o cercalo qui sopra, per vederne la scheda.</p>
+  </section>
+
+  <section class="legenda" id="legenda">
+   <h3>Altitudini (valori indicativi)</h3>
+   <div class="barra"></div>
+   <div class="tacche"><span>0 m</span><span>500</span><span>1300</span><span>3000</span><span>5500+</span></div>
+   <div class="mare"></div>
+   <div class="tacche"><span>fondali bassi</span><span>profondità oceaniche</span></div>
+  </section>
+
+  <div class="azioni"><button id="reset">Ripristina vista</button><button id="italia">Vai all'Italia</button></div>
+
+  <details>
+   <summary>Fonti e note</summary>
+   <p>Confini, Stati, capitali, fiumi, laghi e nomi geografici: <a href="https://www.naturalearthdata.com/">Natural Earth</a> 5.2 (dominio pubblico), scala 1:50 milioni. I confini sono quelli <em>de facto</em> di Natural Earth e possono non coincidere con posizioni ufficiali di singoli Stati.</p>
+   <p>Popolazione: stima Natural Earth, con l'anno indicato nella scheda. Superficie calcolata dal contorno semplificato, quindi approssimata.</p>
+   <p>Carta fisica: altitudini da rilievo NASA; fondali da NASA Blue Marble Shaded Relief and Bathymetry e, oltre 75° di latitudine, dalle batimetrie Natural Earth; ghiacciai e piattaforme glaciali da Natural Earth. Le fasce di colore sono indicative.</p>
+   <p>3D: <a href="https://github.com/vasturiano/globe.gl">globe.gl</a> (three.js), d3-geo, topojson.</p>
+  </details>
+ </aside>
+</div>
+
+<script src="vendor/globe.gl.min.js"></script>
+<script src="vendor/d3-array.min.js"></script>
+<script src="vendor/d3-geo.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const W=4096,H=2048,R=6371.0088;
+const COL=['#f1d07c','#a3c6e8','#f0ad84','#c6b4e2','#e9e3c3','#86b6bd','#eeb6c6'];
+const OCEANO_POL='#d3e6f4',LAGO='#9cc3e6',FIUME='#3a76b6';
+const CONT={'Africa':'Africa','Antarctica':'Antartide','Asia':'Asia','Europe':'Europa','North America':'America del Nord','Oceania':'Oceania','South America':'America del Sud','Seven seas (open ocean)':'Isole oceaniche'};
+const SUB={'Northern Africa':'Africa settentrionale','Western Africa':'Africa occidentale','Middle Africa':'Africa centrale','Eastern Africa':'Africa orientale','Southern Africa':'Africa australe','Northern America':'America settentrionale','Central America':'America centrale','Caribbean':'Caraibi','South America':'America meridionale','Central Asia':'Asia centrale','Eastern Asia':'Asia orientale','South-Eastern Asia':'Asia sud-orientale','Southern Asia':'Asia meridionale','Western Asia':'Asia occidentale','Eastern Europe':'Europa orientale','Northern Europe':'Europa settentrionale','Southern Europe':'Europa meridionale','Western Europe':'Europa occidentale','Australia and New Zealand':'Australia e Nuova Zelanda','Melanesia':'Melanesia','Micronesia':'Micronesia','Polynesia':'Polinesia','Antarctica':'Antartide','Seven seas (open ocean)':'Oceano aperto'};
+const TIPI_REG=new Set(['Range/mtn','Desert','Plateau','Plain','Basin','Tundra','Lowland','Peninsula','Pen/cape','Delta','Island group','Island','Geoarea']);
+const fmt=new Intl.NumberFormat('it-IT');
+const on={confini:true,idro:true,grid:false,bump:true,stati:true,cap:true,mari:true,reg:true,vette:false};
+const ALT0=innerWidth<600?1.9:2.4;
+let mix=0,alt=ALT0,pov={lat:30,lng:12,altitude:ALT0},VIS=[],sel=null,tex=null,tier='',P=[],CAP={},E=null;
+
+const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d');
+const layer=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c};
+const proj=d3.geoEquirectangular().scale(W/(2*Math.PI)).translate([W/2,H/2]).precision(0.1);
+
+// gira i poligoni con verso sbagliato (altrimenti d3 riempirebbe tutto il mondo)
+function rewind(f){
+ const g=f.geometry;if(!g)return f;
+ const fix=poly=>d3.geoArea({type:'Polygon',coordinates:poly})>2*Math.PI?poly.map(r=>r.slice().reverse()):poly;
+ if(g.type==='Polygon')g.coordinates=fix(g.coordinates);
+ if(g.type==='MultiPolygon')g.coordinates=g.coordinates.map(fix);
+ return f;
+}
+const carica=(u,t)=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return t==='img'?r.blob():r.json()});
+const immagine=u=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=u});
+
+const globo=new Globe($('#globo'),{animateIn:false})
+ .backgroundColor('rgba(0,0,0,0)')
+ .globeImageUrl('img/fisica.jpg')
+ .bumpImageUrl('img/rilievo.png')
+ .showAtmosphere(true).atmosphereColor('#9cc8ff').atmosphereAltitude(0.17)
+ .htmlLat('lat').htmlLng('lon').htmlAltitude(0.003).htmlElement(d=>d.el).htmlTransitionDuration(0)
+ .onGlobeClick(({lat,lng})=>scegli(lng,lat,false))
+ .onZoom(p=>{pov=p;alt=p.altitude;aggiornaEtichette();programma()});
+globo.pointOfView(pov);
+const ctr=globo.controls();ctr.minDistance=112;ctr.maxDistance=650;ctr.autoRotateSpeed=0.35;ctr.zoomSpeed=0.8;
+
+new ResizeObserver(()=>{const s=$('#stage');globo.width(s.clientWidth).height(s.clientHeight)}).observe($('#stage'));
+
+Promise.all([carica('data/paesi.json'),carica('data/idrografia.json'),carica('data/etichette.json'),immagine('img/fisica.jpg')]).then(([tp,ti,et,fis])=>{
+ E=et;
+ P=topojson.feature(tp,tp.objects[Object.keys(tp.objects)[0]]).features.map(rewind);
+ et.capitali.forEach(c=>{if(!CAP[c.a3]||c.s<CAP[c.a3].s)CAP[c.a3]=c});
+ const hk=Object.keys(ti.objects);
+ const idro=hk.flatMap(k=>topojson.feature(ti,ti.objects[k]).features.map(rewind));
+ preparaStrati(fis,idro);
+ preparaEtichette();
+ const el=$('#elenco');
+ el.innerHTML='';P.map(f=>f.properties.n).sort((a,b)=>a.localeCompare(b,'it')).forEach(n=>{const o=document.createElement('option');o.value=n;el.appendChild(o)});
+ aggancia();
+}).catch(e=>{$('#attesa').textContent=location.protocol==='file:'
+ ?'Aperto con un doppio clic il globo non può caricare i dati: il browser lo impedisce per sicurezza. Pubblicalo su GitHub Pages o aprilo con un server locale (vedi README).'
+ :'Impossibile caricare i dati del globo ('+e.message+').'});
+
+let L={};
+function preparaStrati(fis,idro){
+ L.fis=fis;
+ // politico
+ L.pol=layer();let c=L.pol.getContext('2d'),pth=d3.geoPath(proj,c);
+ c.fillStyle=OCEANO_POL;c.fillRect(0,0,W,H);
+ P.forEach(f=>{c.beginPath();pth(f);c.fillStyle=COL[((f.properties.mc||1)-1)%7];c.fill()});
+ // idrografia
+ L.idro=layer();c=L.idro.getContext('2d');pth=d3.geoPath(proj,c);
+ c.lineJoin=c.lineCap='round';
+ idro.forEach(f=>{const g=f.geometry;if(!g)return;c.beginPath();pth(f);
+  if(g.type.includes('Polygon')){c.fillStyle=LAGO;c.fill();c.strokeStyle='#5f93c8';c.lineWidth=0.8;c.stroke()}
+  else{const s=f.properties.scalerank||6;c.strokeStyle=FIUME;c.globalAlpha=0.9;c.lineWidth=Math.max(0.7,2.6-s*0.28);c.stroke();c.globalAlpha=1}});
+ // confini
+ L.conf=layer();c=L.conf.getContext('2d');pth=d3.geoPath(proj,c);
+ c.strokeStyle='rgba(38,36,48,.85)';c.lineWidth=1.4;c.lineJoin='round';
+ P.forEach(f=>{c.beginPath();pth(f);c.stroke()});
+ // reticolato
+ L.grid=layer();c=L.grid.getContext('2d');pth=d3.geoPath(proj,c);
+ c.strokeStyle='rgba(255,255,255,.45)';c.lineWidth=1;c.beginPath();pth(d3.geoGraticule().step([15,15])());c.stroke();
+ const par=(lat,w,dash,col)=>{const y=(90-lat)/180*H;c.beginPath();c.setLineDash(dash);c.lineWidth=w;c.strokeStyle=col;c.moveTo(0,y);c.lineTo(W,y);c.stroke();c.setLineDash([])};
+ par(0,2.2,[],'rgba(255,255,255,.8)');
+ [23.44,-23.44].forEach(l=>par(l,1.6,[14,10],'rgba(255,236,170,.85)'));
+ [66.56,-66.56].forEach(l=>par(l,1.6,[14,10],'rgba(210,235,255,.85)'));
+ c.beginPath();c.lineWidth=2.2;c.strokeStyle='rgba(255,255,255,.8)';c.moveTo(W/2,0);c.lineTo(W/2,H);c.stroke();
+}
+
+function componi(){
+ if(!tex)return;
+ cx.globalAlpha=1;cx.drawImage(L.fis,0,0,W,H);
+ if(mix>0){cx.globalAlpha=mix/100;cx.drawImage(L.pol,0,0);cx.globalAlpha=1}
+ if(on.idro)cx.drawImage(L.idro,0,0);
+ if(on.grid)cx.drawImage(L.grid,0,0);
+ if(on.confini)cx.drawImage(L.conf,0,0);
+ if(sel){const pth=d3.geoPath(proj,cx);cx.lineJoin='round';
+  cx.beginPath();pth(sel);cx.strokeStyle='rgba(255,255,255,.95)';cx.lineWidth=7;cx.stroke();
+  cx.beginPath();pth(sel);cx.strokeStyle='#10131c';cx.lineWidth=3;cx.stroke()}
+ tex.needsUpdate=true;
+}
+let rq=0;const ridisegna=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;componi()})};
+
+function aggancia(){
+ const m=globo.globeMaterial();
+ if(m&&m.map&&m.map.image&&m.map.image.width){
+  tex=m.map;tex.image=cv;try{tex.anisotropy=globo.renderer().capabilities.getMaxAnisotropy()}catch(e){}m.bumpScale=on.bump?7:0;componi();aggiornaEtichette();$('#attesa').remove();
+ }else setTimeout(aggancia,120);
+}
+
+// etichette
+function crea(cls,testo,extra){const d=document.createElement('div');d.className='et '+cls;d.textContent=testo;return d}
+// etichetta ancorata: il simbolo cade esattamente sul luogo, il nome sta a destra
+function punto(cls,testo,extra){const d=document.createElement('div');d.className='et pt '+cls;const i=document.createElement('i');const t=document.createElement('span');t.textContent=testo;
+ if(extra){const s=document.createElement('small');s.textContent=extra;t.appendChild(s)}d.append(i,t);return d}
+const maiusc=t=>t.charAt(0).toLocaleUpperCase('it')+t.slice(1);
+let ET={};
+function preparaEtichette(){
+ ET.stati=P.map(f=>{const p=f.properties;return{lat:p.ly,lon:p.lx,lr:p.lr||9,el:crea('stato'+((p.lr||9)<=2?' g':''),p.n)}}).sort((a,b)=>a.lr-b.lr);
+ ET.cap=Object.values(CAP).sort((a,b)=>a.s-b.s).map(c=>({lat:c.lat,lon:c.lon,s:c.s,pt:1,el:punto('cap',c.n)}));
+ ET.mari=E.mari.filter(m=>['ocean','sea','gulf','bay','strait','channel'].includes(m.t)).sort((a,b)=>a.s-b.s).map(m=>({lat:m.lat,lon:m.lon,s:m.s,t:m.t,el:crea('mare'+(m.t==='ocean'?' oc':''),m.t==='ocean'?maiusc(m.n):m.n)}));
+ ET.reg=E.regioni.filter(r=>TIPI_REG.has(r.t)).sort((a,b)=>a.s-b.s).map(r=>({lat:r.lat,lon:r.lon,s:r.s,t:r.t,el:crea('reg',maiusc(r.n))}));
+ ET.vette=E.vette.slice().sort((a,b)=>b.e-a.e).map(v=>({lat:v.lat,lon:v.lon,s:v.s,pt:1,el:punto('vetta',v.n,' '+fmt.format(v.e)+' m')}));
+}
+function aggiornaEtichette(){
+ if(!ET.stati)return;
+ const a=alt;
+ const lrMax=a>2.1?2:a>1.5?3:a>1.0?4:a>0.6?6:10;
+ const k=[lrMax,a<1.5,a<1.9,a<1.1,a<0.7,a<1.4,a<1.0,Object.values(on).join()].join('|');
+ if(k===tier)return;tier=k;
+ const v=[];
+ if(on.mari)ET.mari.forEach(x=>{if(x.t==='ocean')v.push(x)});
+ if(on.stati)ET.stati.forEach(x=>{if(x.lr<=lrMax)v.push(x)});
+ if(on.cap&&a<1.5)ET.cap.forEach(x=>{if(x.s<=(a>1.0?1:a>0.6?4:10))v.push(x)});
+ if(on.mari)ET.mari.forEach(x=>{if(x.t!=='ocean'&&(a<1.9&&x.s<=(a>1.1?1:a>0.7?3:9)))v.push(x)});
+ if(on.reg)ET.reg.forEach(x=>{const lim=a>1.9?1:a>1.1?2:a>0.7?3:9;if(x.s<=lim&&(x.t!=='Island'||a<1.1))v.push(x)});
+ if(on.vette&&a<1.4)ET.vette.forEach(x=>{if(x.s<=(a>1.0?2:4))v.push(x)});
+ v.forEach(x=>x.el.style.visibility='hidden');
+ VIS=v;globo.htmlElementsData(v);programma();setTimeout(programma,60);
+}
+// sfoltisce: nasconde i nomi vicini all'orizzonte e quelli che si sovrappongono, in ordine di importanza
+let sq=0;const programma=()=>{if(!sq)sq=requestAnimationFrame(()=>{sq=0;sfoltisci()})};
+function sfoltisci(){
+ const hor=Math.acos(1/(1+pov.altitude))*180/Math.PI,c=[pov.lng,pov.lat],box=[];
+ for(const x of VIS){
+  let ok=d3.geoDistance(c,[x.lon,x.lat])*180/Math.PI<hor-5;
+  if(ok){
+   const t=x.pt?x.el.lastChild:x.el,ow=t.offsetWidth;if(ow){x.w=ow;x.h=t.offsetHeight}
+   const w=(x.w||t.textContent.length*7)+6,h=(x.h||14)+2,s=globo.getScreenCoords(x.lat,x.lon,0.003);
+   const b=x.pt?[s.x-5,s.y-h/2,s.x+8+w,s.y+h/2]:[s.x-w/2,s.y-h/2,s.x+w/2,s.y+h/2];
+   ok=!box.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);
+   if(ok)box.push(b);
+  }
+  x.el.style.visibility=ok?'visible':'hidden';
+ }
+}
+
+// scheda
+function trova(lon,lat){return P.find(f=>d3.geoContains(f,[lon,lat]))}
+const gradi=(v,pos,neg)=>Math.abs(v).toFixed(1).replace('.',',')+'° '+(v>=0?pos:neg);
+function tipo(p){
+ if(p.fc==='Unrecognized')return'Entità non riconosciuta a livello internazionale';
+ if(p.ty==='Dependency'){const s=P.find(f=>f.properties.en===p.sov||f.properties.sov===p.sov&&f.properties.ty!=='Dependency');return'Territorio dipendente'+(s&&s.properties.n!==p.n?' ('+s.properties.n+')':'')}
+ if(p.ty==='Disputed')return'Territorio conteso';
+ if(p.ty==='Indeterminate')return'Status internazionale indeterminato';
+ if(p.ty==='Lease')return'Territorio in concessione';
+ return'Stato sovrano';
+}
+function scegli(lon,lat,vola,ff){
+ const f=ff||trova(lon,lat);
+ sel=f||null;ridisegna();
+ const s=$('#scheda');s.innerHTML='';
+ const h=document.createElement('h2');
+ if(!f){h.textContent='Mare aperto';s.appendChild(h);
+  const n=document.createElement('p');n.className='nota';n.textContent=gradi(lat,'N','S')+', '+gradi(lon,'E','O');s.appendChild(n);return}
+ const p=f.properties;h.textContent=p.n;s.appendChild(h);
+ const dl=document.createElement('dl');
+ const riga=(k,v)=>{if(v==null||v==='')return;const t=document.createElement('dt');t.textContent=k;const d=document.createElement('dd');d.textContent=v;dl.append(t,d)};
+ riga('Status',tipo(p));
+ const c=CAP[p.a3];riga('Capitale',c?c.n:'—');
+ riga('Continente',CONT[p.cont]||p.cont);
+ riga('Regione',SUB[p.sub]||p.sub);
+ if(p.pop>0)riga('Popolazione',fmt.format(p.pop)+(p.popy?' (stima '+p.popy+')':''));
+ riga('Superficie','≈ '+fmt.format(Math.round(d3.geoArea(f)*R*R/100)*100)+' km²');
+ riga('Punto scelto',gradi(lat,'N','S')+', '+gradi(lon,'E','O'));
+ s.appendChild(dl);
+ if(p.ty==='Disputed'||p.ty==='Indeterminate'||p.fc==='Unrecognized'){const a=document.createElement('p');a.className='avviso';a.textContent='Lo status di questo territorio è conteso: confini e dati seguono la rappresentazione de facto di Natural Earth.';s.appendChild(a)}
+ if(vola)vola_(p.ly,p.lx,Math.min(alt,1.3));
+}
+
+function vola_(lat,lng,a){globo.pointOfView({lat,lng,altitude:a},1200);setTimeout(()=>{pov=globo.pointOfView();alt=pov.altitude;aggiornaEtichette();programma()},1260)}
+// comandi
+const imposta=v=>{mix=+v;$('#mix').value=v;document.querySelectorAll('#preset button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===mix)));$('#legenda').style.opacity=mix>60?.45:1;ridisegna()};
+$('#mix').addEventListener('input',e=>imposta(e.target.value));
+$('#preset').addEventListener('click',e=>{const b=e.target.closest('button');if(b)imposta(b.dataset.v)});
+[['confini','confini'],['idro','idro'],['grid','grid']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{on[k]=e.target.checked;ridisegna()}));
+$('#bump').addEventListener('change',e=>{on.bump=e.target.checked;globo.globeMaterial().bumpScale=on.bump?7:0});
+[['n-stati','stati'],['n-cap','cap'],['n-mari','mari'],['n-reg','reg'],['n-vette','vette']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{on[k]=e.target.checked;aggiornaEtichette()}));
+const fermo=matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('#ruota').addEventListener('change',e=>{ctr.autoRotate=e.target.checked&&!fermo});
+$('#reset').addEventListener('click',()=>vola_(30,12,ALT0));
+$('#italia').addEventListener('click',()=>vaiA('Italia'));
+function vaiA(nome){
+ const q=nome.trim().toLocaleLowerCase('it');if(!q)return;
+ const f=P.find(f=>f.properties.n.toLocaleLowerCase('it')===q)||P.find(f=>f.properties.n.toLocaleLowerCase('it').startsWith(q))||P.find(f=>f.properties.en.toLowerCase()===q);
+ if(f)scegli(f.properties.lx,f.properties.ly,true,f);
+}
+$('#cerca').addEventListener('change',e=>vaiA(e.target.value));
+$('#cerca').addEventListener('keydown',e=>{if(e.key==='Enter')vaiA(e.target.value)});
+}
+</script>
+</body>
+</html>
