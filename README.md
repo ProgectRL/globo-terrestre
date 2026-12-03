@@ -18,24 +18,32 @@ Per provarlo in locale, apri la cartella con un qualunque server statico (per es
 | `index.html` | pagina, stile e logica |
 | `img/fisica.jpg` | carta fisica 4096×2048 (fasce altimetriche, ombreggiatura, ghiacciai, fondali anche polari) |
 | `img/rilievo.png` | mappa delle altitudini usata per il rilievo 3D |
-| `data/paesi.json` | Stati e territori (TopoJSON) con nome italiano, popolazione, status |
-| `data/idrografia.json` | fiumi e laghi principali (TopoJSON) |
-| `data/etichette.json` | mari, oceani, catene montuose, regioni, vette, capitali |
+| `data/paesi.json` | Stati e territori (TopoJSON, scala 1:10 milioni) con nome italiano, popolazione, status |
+| `data/idrografia.json` | fiumi e laghi (TopoJSON, scala 1:10 milioni), con il livello di zoom da cui compaiono |
+| `data/etichette.json` | mari, oceani, catene montuose, regioni, vette, capitali; città, fiumi e laghi con nome |
 | `vendor/` | librerie incluse localmente: globe.gl (three.js), d3-geo, d3-array, topojson-client |
+| `strumenti/prepara-dati.js` | script che rigenera i dati da Natural Earth (non serve al sito) |
 
 Le librerie sono nel repository, non caricate da CDN, così il sito non smette di funzionare se un servizio esterno cambia.
 
-## Aggiornare i confini
+Confini, coste, fiumi e rive dei laghi sono disegnati come linee vettoriali sopra il globo, quindi restano nitidi a ogni ingrandimento. I fiumi minori e i nomi di città, fiumi e laghi compaiono man mano che ci si avvicina, secondo i livelli di zoom indicati da Natural Earth.
 
-I dati politici vengono da Natural Earth 5.2, scala 1:50 milioni. Quando esce una nuova versione, scarica `ne_50m_admin_0_countries.geojson` da <https://github.com/nvkelso/natural-earth-vector/tree/master/geojson>, poi rigenera il file con [mapshaper](https://github.com/mbloch/mapshaper) (`npm i -g mapshaper`):
+## Aggiornare i dati
+
+I dati vengono da Natural Earth 5.2, scala 1:10 milioni. Quando esce una nuova versione, scarica da <https://github.com/nvkelso/natural-earth-vector/tree/master/geojson> in una cartella a parte questi file:
+
+- `ne_10m_admin_0_countries.geojson`
+- `ne_10m_rivers_lake_centerlines.geojson` e `ne_10m_rivers_europe.geojson`
+- `ne_10m_lakes.geojson` e `ne_10m_lakes_europe.geojson`
+- `ne_10m_populated_places_simple.geojson`
+
+Poi, con [mapshaper](https://github.com/mbloch/mapshaper) installato (`npm i -g mapshaper`):
 
 ```
-mapshaper ne_50m_admin_0_countries.geojson \
-  -each 'n=NAME_IT||NAME, en=NAME, iso=ISO_A3_EH!="-99"?ISO_A3_EH:ADM0_A3, sov=SOVEREIGNT, ty=TYPE, cont=CONTINENT, sub=SUBREGION, pop=POP_EST, popy=POP_YEAR, mc=MAPCOLOR7, lr=LABELRANK, lx=LABEL_X, ly=LABEL_Y, fc=FCLASS_ISO, a3=ADM0_A3' \
-  -filter-fields n,en,iso,sov,ty,cont,sub,pop,popy,mc,lr,lx,ly,fc,a3 \
-  -simplify 40% keep-shapes \
-  -o data/paesi.json format=topojson quantization=100000
+node strumenti/prepara-dati.js <cartella con i file scaricati>
 ```
+
+Lo script riscrive `data/paesi.json` e `data/idrografia.json` e aggiorna in `data/etichette.json` solo città, fiumi e laghi; mari, regioni, vette e capitali restano come sono. I nomi italiani dei grandi fiumi extraeuropei, che Natural Earth non fornisce, sono in una tabella dentro lo script.
 
 Poi aggiorna la versione citata in *Fonti e note* dentro `index.html`.
 
