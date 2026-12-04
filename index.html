@@ -205,7 +205,8 @@ const globo=new Globe($('#globo'),{animateIn:false})
  .onGlobeClick(({lat,lng})=>scegli(lng,lat,false))
  .onZoom(p=>{pov=p;alt=p.altitude;rilievo();aggiornaEtichette();programma()});
 // carta fisica a 8192×4096 dove la scheda grafica e la memoria la reggono (circa 170 MB sulla GPU); altrimenti 4096×2048
-const GRANDE=(()=>{try{return globo.renderer().capabilities.maxTextureSize>=8192&&Math.min(screen.width,screen.height)>=700&&(navigator.deviceMemory||8)>=4}catch(e){return false}})();
+// (in una scheda aperta in background lo schermo può risultare 0×0: allora conta la finestra, e se manca anche quella si assume grande)
+const GRANDE=(()=>{try{const lato=Math.min(screen.width,screen.height)||Math.min(innerWidth,innerHeight);return globo.renderer().capabilities.maxTextureSize>=8192&&(!lato||lato>=700)&&(navigator.deviceMemory||8)>=4}catch(e){return false}})();
 globo.globeImageUrl(GRANDE?'img/fisica-8k.jpg':'img/fisica.jpg').bumpImageUrl(GRANDE?'img/rilievo-4k.png':'img/rilievo.png');
 globo.pointOfView(pov);
 const ctr=globo.controls();ctr.minDistance=GRANDE?106:108;ctr.maxDistance=650;ctr.autoRotateSpeed=0.35;ctr.zoomSpeed=0.8;
