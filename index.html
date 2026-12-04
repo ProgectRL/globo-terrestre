@@ -44,9 +44,9 @@ input[type=range]{width:100%;accent-color:var(--acc);height:44px}
 .scheda dd{margin:0;font-variant-numeric:tabular-nums}
 .nota{font-size:14px;color:var(--soft);margin:6px 0 0}
 .avviso{font-size:14px;color:#7a3b00;margin:8px 0 0}
-.legenda .barra{height:12px;border-radius:3px;background:linear-gradient(90deg,#78a66a 0%,#96ba76 10%,#c4d08c 22%,#e2d898 34%,#debe7e 46%,#c89860 60%,#aa764e 74%,#926854 86%,#f0eeec 100%)}
+.legenda .barra{height:12px;border-radius:3px;background:linear-gradient(90deg,#78a66a 0%,#96ba76 25%,#c4d08c 38.6%,#e2d898 50%,#debe7e 57.1%,#c89860 66.1%,#aa764e 75%,#926854 82.6%,#f0eeec 100%)} /* stesse tappe di strumenti/prepara-fisica.py */
 .legenda .tacche{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);white-space:nowrap}
-.mare{height:12px;border-radius:3px;background:linear-gradient(90deg,#a9cdea,#4f86bd,#1c3c70);margin-top:10px}
+.mare{height:12px;border-radius:3px;background:linear-gradient(90deg,#4e7aaa,#375a88 40%,#27364d 80%,#1e283a);margin-top:10px}
 .azioni{display:flex;gap:6px;margin-top:16px}
 details{margin-top:18px;font-size:14px;color:var(--soft)}
 summary{cursor:pointer;min-height:32px}
@@ -63,6 +63,9 @@ details a{color:var(--acc)}
 .et.mare.oc{font-size:17px;letter-spacing:.12em}
 .et.reg{font:italic 500 13px/1 Alegreya,serif;color:#5a3415;text-shadow:0 0 3px #fff6e6,0 0 6px #fff6e6cc}
 .et.vetta small{color:#5a3415;margin-left:3px;font-size:11px}
+.et.vetta.passo i{border-bottom-color:#8a6a3a;border-bottom-width:6px;top:-2px}
+.et.vetta.depr i{border-bottom:0;border-top:8px solid #2f6db0;top:-4px}
+.et.acqua.pt i{left:-3px;top:-3px;width:6px;height:6px;border-color:#1f5a99;background:#cfe3f7}
 .et.citta{font:400 12px/1 "Alegreya Sans",sans-serif}
 .et.citta i{left:-3px;top:-3px;width:6px;height:6px;border-width:1.2px}
 .et.acqua{font:italic 500 12px/1 Alegreya,serif;color:#1f5a99;text-shadow:0 0 3px #eef6ff,0 0 3px #eef6ff,0 0 6px #eef6ffcc}
@@ -113,7 +116,7 @@ details a{color:var(--acc)}
    <label><input type="checkbox" id="n-acque" checked>Fiumi e laghi</label>
    <label><input type="checkbox" id="n-mari" checked>Mari e oceani</label>
    <label><input type="checkbox" id="n-reg" checked>Monti e regioni</label>
-   <label><input type="checkbox" id="n-vette">Vette</label>
+   <label><input type="checkbox" id="n-vette" checked>Vette</label>
    <label><input type="checkbox" id="ruota">Rotazione</label>
   </div>
 
@@ -125,7 +128,7 @@ details a{color:var(--acc)}
   <section class="legenda" id="legenda">
    <h3>Altitudini (valori indicativi)</h3>
    <div class="barra"></div>
-   <div class="tacche"><span>0 m</span><span>500</span><span>1300</span><span>3000</span><span>5500+</span></div>
+   <div class="tacche"><span>0 m</span><span>700</span><span>1800</span><span>3200</span><span>6500+</span></div>
    <div class="mare"></div>
    <div class="tacche"><span>fondali bassi</span><span>profondità oceaniche</span></div>
   </section>
@@ -137,7 +140,8 @@ details a{color:var(--acc)}
    <p>Confini, coste, Stati, capitali, città, fiumi, laghi e nomi geografici: <a href="https://www.naturalearthdata.com/">Natural Earth</a> 5.2 (dominio pubblico), scala 1:10 milioni. I confini sono quelli <em>de facto</em> di Natural Earth e possono non coincidere con posizioni ufficiali di singoli Stati.</p>
    <p>I nomi delle città che non sono capitali sono nella forma usata da Natural Earth, spesso inglese; per le città italiane si usa il nome italiano.</p>
    <p>Popolazione: stima Natural Earth, con l'anno indicato nella scheda. Superficie calcolata dal contorno semplificato, quindi approssimata.</p>
-   <p>Carta fisica: altitudini da rilievo NASA; fondali da NASA Blue Marble Shaded Relief and Bathymetry e, oltre 75° di latitudine, dalle batimetrie Natural Earth; ghiacciai e piattaforme glaciali da Natural Earth. Le fasce di colore sono indicative.</p>
+   <p>Carta fisica: altitudini e fondali da <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">ETOPO1</a> della NOAA (dominio pubblico), a passo di 2 primi, con ombreggiatura calcolata; ghiacciai, piattaforme glaciali, laghi e linea di costa da Natural Earth. Sugli schermi grandi l'immagine è di 8192×4096 pixel, circa 5 km per pixel all'equatore. Le fasce di colore sono indicative.</p>
+   <p>Mari, regioni fisiche, vette, passi e depressioni: Natural Earth, con i nomi italiani dove esistono.</p>
    <p>3D: <a href="https://github.com/vasturiano/globe.gl">globe.gl</a> (three.js), d3-geo, topojson.</p>
   </details>
  </aside>
@@ -155,12 +159,14 @@ const COL=['#f1d07c','#a3c6e8','#f0ad84','#c6b4e2','#e9e3c3','#86b6bd','#eeb6c6'
 const OCEANO_POL='#d3e6f4',LAGO='#9cc3e6';
 const CONT={'Africa':'Africa','Antarctica':'Antartide','Asia':'Asia','Europe':'Europa','North America':'America del Nord','Oceania':'Oceania','South America':'America del Sud','Seven seas (open ocean)':'Isole oceaniche'};
 const SUB={'Northern Africa':'Africa settentrionale','Western Africa':'Africa occidentale','Middle Africa':'Africa centrale','Eastern Africa':'Africa orientale','Southern Africa':'Africa australe','Northern America':'America settentrionale','Central America':'America centrale','Caribbean':'Caraibi','South America':'America meridionale','Central Asia':'Asia centrale','Eastern Asia':'Asia orientale','South-Eastern Asia':'Asia sud-orientale','Southern Asia':'Asia meridionale','Western Asia':'Asia occidentale','Eastern Europe':'Europa orientale','Northern Europe':'Europa settentrionale','Southern Europe':'Europa meridionale','Western Europe':'Europa occidentale','Australia and New Zealand':'Australia e Nuova Zelanda','Melanesia':'Melanesia','Micronesia':'Micronesia','Polynesia':'Polinesia','Antarctica':'Antartide','Seven seas (open ocean)':'Oceano aperto'};
-const TIPI_REG=new Set(['Range/mtn','Desert','Plateau','Plain','Basin','Tundra','Lowland','Peninsula','Pen/cape','Delta','Island group','Island','Geoarea']);
+const TIPI_REG=new Set(['Range/mtn','Desert','Plateau','Plain','Basin','Tundra','Lowland','Peninsula','Pen/cape','Delta','Island group','Island','Geoarea','Valley','Gorge','Foothills','Isthmus','Wetlands','Depression','Coast','Waterfall','Pole']);
+const TIPI_MARE=new Set(['ocean','sea','gulf','bay','strait','channel','sound','fjord','lagoon','inlet']);
 const fmt=new Intl.NumberFormat('it-IT');
-const on={confini:true,idro:true,grid:false,bump:true,stati:true,cap:true,citta:true,acque:true,mari:true,reg:true,vette:false};
+const on={confini:true,idro:true,grid:false,bump:true,stati:true,cap:true,citta:true,acque:true,mari:true,reg:true,vette:true};
 // livello di dettaglio, sulla scala degli zoom web usata da Natural Earth (min_zoom, min_label)
 const zl=a=>2+Math.log2(2.4/a);
 const RETE={};
+const BUMP=7;let STRATO=null;
 const ALT0=innerWidth<600?1.9:2.4;
 let mix=0,alt=ALT0,pov={lat:30,lng:12,altitude:ALT0},VIS=[],sel=null,tex=null,tier='',P=[],CAP={},E=null;
 
@@ -191,22 +197,22 @@ function riquadro(g){
  v(g.coordinates);return[[w,s],[e,n]];
 }
 const carica=(u,t)=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return t==='img'?r.blob():r.json()});
-const immagine=u=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=u});
 
 const globo=new Globe($('#globo'),{animateIn:false})
  .backgroundColor('rgba(0,0,0,0)')
- .globeImageUrl('img/fisica.jpg')
- .bumpImageUrl('img/rilievo.png')
  .showAtmosphere(true).atmosphereColor('#9cc8ff').atmosphereAltitude(0.17)
  .htmlLat('lat').htmlLng('lon').htmlAltitude(0.003).htmlElement(d=>d.el).htmlTransitionDuration(0)
  .onGlobeClick(({lat,lng})=>scegli(lng,lat,false))
- .onZoom(p=>{pov=p;alt=p.altitude;aggiornaEtichette();programma()});
+ .onZoom(p=>{pov=p;alt=p.altitude;rilievo();aggiornaEtichette();programma()});
+// carta fisica a 8192×4096 dove la scheda grafica e la memoria la reggono (circa 170 MB sulla GPU); altrimenti 4096×2048
+const GRANDE=(()=>{try{return globo.renderer().capabilities.maxTextureSize>=8192&&Math.min(screen.width,screen.height)>=700&&(navigator.deviceMemory||8)>=4}catch(e){return false}})();
+globo.globeImageUrl(GRANDE?'img/fisica-8k.jpg':'img/fisica.jpg').bumpImageUrl(GRANDE?'img/rilievo-4k.png':'img/rilievo.png');
 globo.pointOfView(pov);
-const ctr=globo.controls();ctr.minDistance=108;ctr.maxDistance=650;ctr.autoRotateSpeed=0.35;ctr.zoomSpeed=0.8;
+const ctr=globo.controls();ctr.minDistance=GRANDE?106:108;ctr.maxDistance=650;ctr.autoRotateSpeed=0.35;ctr.zoomSpeed=0.8;
 
 new ResizeObserver(()=>{const s=$('#stage');globo.width(s.clientWidth).height(s.clientHeight)}).observe($('#stage'));
 
-Promise.all([carica('data/paesi.json'),carica('data/idrografia.json'),carica('data/etichette.json'),immagine('img/fisica.jpg')]).then(([tp,ti,et,fis])=>{
+Promise.all([carica('data/paesi.json'),carica('data/idrografia.json'),carica('data/etichette.json')]).then(([tp,ti,et])=>{
  E=et;
  const ob=tp.objects[Object.keys(tp.objects)[0]];
  P=topojson.feature(tp,ob).features.map(rewind);
@@ -217,18 +223,19 @@ Promise.all([carica('data/paesi.json'),carica('data/idrografia.json'),carica('da
  const idro=Object.keys(ti.objects).flatMap(k=>topojson.feature(ti,ti.objects[k]).features.map(rewind)).filter(f=>f.geometry);
  RETE.fiumi=idro.filter(f=>f.geometry.type.includes('Line'));
  RETE.laghi=idro.filter(f=>f.geometry.type.includes('Polygon'));
- preparaStrati(fis);
+ preparaStrati();
  preparaEtichette();
  const el=$('#elenco');
  el.innerHTML='';P.map(f=>f.properties.n).sort((a,b)=>a.localeCompare(b,'it')).forEach(n=>{const o=document.createElement('option');o.value=n;el.appendChild(o)});
  aggancia();
-}).catch(e=>{$('#attesa').textContent=location.protocol==='file:'
+}).catch(e=>{console.error(e);$('#attesa').textContent=location.protocol==='file:'
  ?'Aperto con un doppio clic il globo non può caricare i dati: il browser lo impedisce per sicurezza. Pubblicalo su GitHub Pages o aprilo con un server locale (vedi README).'
  :'Impossibile caricare i dati del globo ('+e.message+').'});
 
 let L={};
-function preparaStrati(fis){
- L.fis=fis;
+// La carta fisica è la texture fissa del globo. Tutto il resto (politica, laghi, reticolato, Stato scelto) sta in uno
+// strato trasparente 4096×2048 appena sopra: cambiando la fusione si ricarica solo questo, non l'immagine grande.
+function preparaStrati(){
  // politico
  L.pol=layer();let c=L.pol.getContext('2d'),pth=d3.geoPath(proj,c);
  c.fillStyle=OCEANO_POL;c.fillRect(0,0,W,H);
@@ -248,7 +255,7 @@ function preparaStrati(fis){
 
 function componi(){
  if(!tex)return;
- cx.globalAlpha=1;cx.drawImage(L.fis,0,0,W,H);
+ cx.globalAlpha=1;cx.clearRect(0,0,W,H);
  if(mix>0){cx.globalAlpha=mix/100;cx.drawImage(L.pol,0,0);cx.globalAlpha=1}
  if(on.idro)cx.drawImage(L.idro,0,0);
  if(on.grid)cx.drawImage(L.grid,0,0);
@@ -259,12 +266,25 @@ function componi(){
 let rq=0;const ridisegna=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;componi()})};
 
 function aggancia(){
- const m=globo.globeMaterial();let ret=null;
- globo.scene().traverse(o=>{if(!ret&&o.isLineSegments)ret=o});
- if(m&&m.map&&m.map.image&&m.map.image.width&&ret){
-  tex=m.map;tex.image=cv;try{tex.anisotropy=globo.renderer().capabilities.getMaxAnisotropy()}catch(e){}m.bumpScale=on.bump?7:0;
+ const m=globo.globeMaterial();let ret=null,gm=null;
+ globo.scene().traverse(o=>{if(!ret&&o.isLineSegments)ret=o;if(!gm&&o.isMesh&&o.material===m)gm=o});
+ if(m&&m.map&&m.map.image&&m.map.image.width&&ret&&gm){
+  let an=1;try{an=globo.renderer().capabilities.getMaxAnisotropy()}catch(e){}
+  m.map.anisotropy=an;m.map.needsUpdate=true;
+  // strato trasparente: stessa sfera e stesso materiale (luci, rilievo), con la tela come immagine
+  tex=new m.map.constructor(cv);tex.colorSpace=m.map.colorSpace;tex.anisotropy=an;
+  // (clone() fallisce: globe.gl lascia a null alcuni colori del materiale)
+  const om=new m.constructor({map:tex,bumpMap:m.bumpMap,bumpScale:m.bumpScale,transparent:true,depthWrite:false});
+  if('shininess' in m)om.shininess=m.shininess;
+  STRATO=new gm.constructor(gm.geometry,om);STRATO.scale.setScalar(1.0002);STRATO.renderOrder=1;STRATO.raycast=()=>{};gm.add(STRATO);rilievo();
   costruisciLinee(ret);componi();aggiornaEtichette();$('#attesa').remove();
  }else setTimeout(aggancia,120);
+}
+// rilievo 3D: sfuma sotto quota 0,31, perché da vicino ogni pixel della mappa delle altitudini diventa un gradino;
+// lì basta l'ombreggiatura disegnata nella carta
+function rilievo(){
+ const b=on.bump?BUMP*Math.min(1,Math.max(0,(alt-0.06)/0.25)):0,m=globo.globeMaterial();if(!m)return;m.bumpScale=b;
+ if(STRATO){const o=STRATO.material;if(o.bumpMap!==m.bumpMap){o.bumpMap=m.bumpMap;o.needsUpdate=true}o.bumpScale=b} // la mappa può arrivare dopo
 }
 
 // linee vettoriali (confini, coste, fiumi, rive): restano nitide a ogni ingrandimento, a differenza della texture.
@@ -321,10 +341,12 @@ let ET={};
 function preparaEtichette(){
  ET.stati=P.map(f=>{const p=f.properties;return{lat:p.ly,lon:p.lx,lr:p.lr||9,ml:p.ml||0,el:crea('stato'+((p.lr||9)<=2?' g':''),p.n)}}).sort((a,b)=>a.lr-b.lr);
  ET.cap=Object.values(CAP).sort((a,b)=>a.s-b.s).map(c=>({lat:c.lat,lon:c.lon,s:c.s,pt:1,el:punto('cap',c.n)}));
- ET.mari=E.mari.filter(m=>['ocean','sea','gulf','bay','strait','channel'].includes(m.t)).sort((a,b)=>a.s-b.s).map(m=>({lat:m.lat,lon:m.lon,s:m.s,t:m.t,el:crea('mare'+(m.t==='ocean'?' oc':''),m.t==='ocean'?maiusc(m.n):m.n)}));
- ET.reg=E.regioni.filter(r=>TIPI_REG.has(r.t)).sort((a,b)=>a.s-b.s).map(r=>({lat:r.lat,lon:r.lon,s:r.s,t:r.t,el:crea('reg',maiusc(r.n))}));
- ET.vette=E.vette.slice().sort((a,b)=>b.e-a.e).map(v=>({lat:v.lat,lon:v.lon,s:v.s,pt:1,el:punto('vetta',v.n,' '+fmt.format(v.e)+' m')}));
- // città, fiumi e laghi sono migliaia: l'elemento si crea solo quando il nome deve comparire
+ // i nomi sono migliaia: l'elemento si crea solo quando il nome deve comparire (mk).
+ // z è il livello di zoom da cui Natural Earth lo mostra; l'ordine dà la precedenza quando i nomi si sovrappongono
+ const perZ=(a,b)=>a.z-b.z;
+ ET.mari=E.mari.filter(m=>TIPI_MARE.has(m.t)).map(m=>({lat:m.lat,lon:m.lon,z:m.z??9,t:m.t,mk:()=>crea('mare'+(m.t==='ocean'?' oc':''),m.t==='ocean'?maiusc(m.n):m.n)})).sort(perZ);
+ ET.reg=E.regioni.filter(r=>TIPI_REG.has(r.t)).map(r=>({lat:r.lat,lon:r.lon,z:r.z??9,t:r.t,pt:r.t==='Waterfall'?1:0,mk:()=>r.t==='Waterfall'?punto('acqua',r.n):crea('reg',maiusc(r.n))})).sort(perZ);
+ ET.vette=E.vette.map(v=>({lat:v.lat,lon:v.lon,z:v.z??9,e:v.e,pt:1,mk:()=>punto('vetta'+(v.t==='pass'?' passo':v.t==='depression'?' depr':''),v.n,' '+fmt.format(v.e)+' m')})).sort((a,b)=>a.z-b.z||b.e-a.e);
  ET.citta=(E.citta||[]).map(x=>({lat:x.lat,lon:x.lon,z:x.z,n:x.n,c:'citta',pt:1}));
  ET.laghi=(E.laghi||[]).map(x=>({lat:x.lat,lon:x.lon,z:x.z,n:x.n,c:'acqua'}));
  ET.fiumi=(E.fiumi||[]).map(x=>({lat:x.lat,lon:x.lon,z:x.z,n:x.n,c:'acqua'}));
@@ -335,8 +357,8 @@ function aggiornaEtichette(){
  const a=alt,z=zl(a);
  const lrMax=a>2.1?2:a>1.5?3:a>1.0?4:a>0.6?6:10;
  // i nomi di dettaglio si scelgono solo nella parte di globo visibile: la scelta si rifà quando la vista si sposta
- const hor=Math.acos(1/(1+a))*180/Math.PI,q=Math.max(2,hor/3),dett=a<1.5&&(on.citta||on.acque);
- const k=[lrMax,a<1.5,a<1.9,a<1.1,a<0.7,a<1.4,a<1.0,Object.values(on).join(),dett?[Math.round(z*4),Math.round(pov.lat/q),Math.round(pov.lng/q)].join():''].join('|');
+ const hor=Math.acos(1/(1+a))*180/Math.PI,q=Math.max(2,hor/3),dett=a<1.9;
+ const k=[lrMax,a<1.5,a<1.9,a<1.1,a<1.4,Object.values(on).join(),dett?[Math.round(z*4),Math.round(pov.lat/q),Math.round(pov.lng/q)].join():''].join('|');
  if(k===tier)return;tier=k;
  const cen=[pov.lng,pov.lat],lim=(hor+q*1.5)*Math.PI/180,vede=x=>d3.geoDistance(cen,[x.lon,x.lat])<lim;
  const v=[];
@@ -346,12 +368,13 @@ function aggiornaEtichette(){
  if(on.stati)ET.stati.forEach(x=>{if(x.ml<=4&&statoOk(x))v.push(x)});
  if(on.cap&&a<1.5)ET.cap.forEach(x=>{if(x.s<=(a>1.0?1:a>0.6?4:10))v.push(x)});
  if(on.stati)ET.stati.forEach(x=>{if(x.ml>4&&statoOk(x))v.push(x)});
- if(on.mari)ET.mari.forEach(x=>{if(x.t!=='ocean'&&(a<1.9&&x.s<=(a>1.1?1:a>0.7?3:9)))v.push(x)});
- if(on.reg)ET.reg.forEach(x=>{const lim=a>1.9?1:a>1.1?2:a>0.7?3:9;if(x.s<=lim&&(x.t!=='Island'||a<1.1))v.push(x)});
+ if(on.mari&&a<1.9)ET.mari.forEach(x=>{if(x.t!=='ocean'&&x.z<=z+1&&vede(x))v.push(x)});
+ if(on.reg)ET.reg.forEach(x=>{if(x.z<=z+1&&(x.t!=='Island'||a<1.1)&&(!dett||vede(x)))v.push(x)});
  if(on.citta&&a<1.5)ET.citta.forEach(x=>{if(x.z<=z+0.3&&vede(x))v.push(x)});
  if(on.acque&&a<1.5){ET.laghi.forEach(x=>{if(x.z<=z+0.5&&vede(x))v.push(x)});ET.fiumi.forEach(x=>{if(x.z<=z+0.5&&vede(x))v.push(x)})}
- if(on.vette&&a<1.4)ET.vette.forEach(x=>{if(x.s<=(a>1.0?2:4))v.push(x)});
- v.forEach(x=>{if(!x.el)x.el=x.pt?punto(x.c,x.n):crea(x.c,x.n);x.el.style.visibility='hidden'});
+ // le vette di Natural Earth hanno min_zoom prudenti: compaiono un po' prima
+ if(on.vette&&a<1.4)ET.vette.forEach(x=>{if(x.z<=z+2.5&&vede(x))v.push(x)});
+ v.forEach(x=>{if(!x.el)x.el=x.mk?x.mk():x.pt?punto(x.c,x.n):crea(x.c,x.n);x.el.style.visibility='hidden'});
  VIS=v;globo.htmlElementsData(v);programma();setTimeout(programma,60);
 }
 // sfoltisce: nasconde i nomi vicini all'orizzonte e quelli che si sovrappongono, in ordine di importanza
@@ -412,7 +435,7 @@ const imposta=v=>{mix=+v;$('#mix').value=v;document.querySelectorAll('#preset bu
 $('#mix').addEventListener('input',e=>imposta(e.target.value));
 $('#preset').addEventListener('click',e=>{const b=e.target.closest('button');if(b)imposta(b.dataset.v)});
 [['confini','confini'],['idro','idro'],['grid','grid']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{on[k]=e.target.checked;ridisegna();mostraLinee()}));
-$('#bump').addEventListener('change',e=>{on.bump=e.target.checked;globo.globeMaterial().bumpScale=on.bump?7:0});
+$('#bump').addEventListener('change',e=>{on.bump=e.target.checked;rilievo()});
 [['n-stati','stati'],['n-cap','cap'],['n-citta','citta'],['n-acque','acque'],['n-mari','mari'],['n-reg','reg'],['n-vette','vette']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{on[k]=e.target.checked;aggiornaEtichette()}));
 const fermo=matchMedia('(prefers-reduced-motion: reduce)').matches;
 $('#ruota').addEventListener('change',e=>{ctr.autoRotate=e.target.checked&&!fermo});

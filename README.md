@@ -16,17 +16,20 @@ Per provarlo in locale, apri la cartella con un qualunque server statico (per es
 | Percorso | Contenuto |
 |---|---|
 | `index.html` | pagina, stile e logica |
-| `img/fisica.jpg` | carta fisica 4096×2048 (fasce altimetriche, ombreggiatura, ghiacciai, fondali anche polari) |
-| `img/rilievo.png` | mappa delle altitudini usata per il rilievo 3D |
+| `img/fisica-8k.jpg`, `img/fisica.jpg` | carta fisica 8192×4096 per gli schermi grandi e 4096×2048 per telefoni e schede grafiche modeste (fasce altimetriche, ombreggiatura, ghiacciai, fondali) |
+| `img/rilievo-4k.png`, `img/rilievo.png` | mappa delle altitudini usata per il rilievo 3D, 4096×2048 e 2048×1024 |
 | `data/paesi.json` | Stati e territori (TopoJSON, scala 1:10 milioni) con nome italiano, popolazione, status |
 | `data/idrografia.json` | fiumi e laghi (TopoJSON, scala 1:10 milioni), con il livello di zoom da cui compaiono |
 | `data/etichette.json` | mari, oceani, catene montuose, regioni, vette, capitali; città, fiumi e laghi con nome |
 | `vendor/` | librerie incluse localmente: globe.gl (three.js), d3-geo, d3-array, topojson-client |
 | `strumenti/prepara-dati.js` | script che rigenera i dati da Natural Earth (non serve al sito) |
+| `strumenti/prepara-fisica.py` | script che rigenera carta fisica e rilievo da ETOPO1 e Natural Earth (non serve al sito) |
 
 Le librerie sono nel repository, non caricate da CDN, così il sito non smette di funzionare se un servizio esterno cambia.
 
-Confini, coste, fiumi e rive dei laghi sono disegnati come linee vettoriali sopra il globo, quindi restano nitidi a ogni ingrandimento. I fiumi minori e i nomi di città, fiumi e laghi compaiono man mano che ci si avvicina, secondo i livelli di zoom indicati da Natural Earth.
+Confini, coste, fiumi e rive dei laghi sono disegnati come linee vettoriali sopra il globo, quindi restano nitidi a ogni ingrandimento. I fiumi minori e i nomi di città, fiumi, laghi, mari, regioni e vette compaiono man mano che ci si avvicina, secondo i livelli di zoom indicati da Natural Earth.
+
+La carta fisica è la texture fissa del globo; la carta politica, i laghi, il reticolato e lo Stato scelto stanno su uno strato trasparente appena sopra. Per questo la fusione fisica/politica ridisegna solo lo strato, non l'immagine grande. La pagina sceglie l'immagine da 8192×4096 solo se la scheda grafica la supporta, lo schermo è grande e il dispositivo ha almeno 4 GB di memoria.
 
 ## Aggiornare i dati
 
@@ -36,6 +39,7 @@ I dati vengono da Natural Earth 5.2, scala 1:10 milioni. Quando esce una nuova v
 - `ne_10m_rivers_lake_centerlines.geojson` e `ne_10m_rivers_europe.geojson`
 - `ne_10m_lakes.geojson` e `ne_10m_lakes_europe.geojson`
 - `ne_10m_populated_places_simple.geojson`
+- `ne_10m_geography_marine_polys.geojson`, `ne_10m_geography_regions_polys.geojson`, `ne_10m_geography_regions_points.geojson` e `ne_10m_geography_regions_elevation_points.geojson`
 
 Poi, con [mapshaper](https://github.com/mbloch/mapshaper) installato (`npm i -g mapshaper`):
 
@@ -43,13 +47,27 @@ Poi, con [mapshaper](https://github.com/mbloch/mapshaper) installato (`npm i -g 
 node strumenti/prepara-dati.js <cartella con i file scaricati>
 ```
 
-Lo script riscrive `data/paesi.json` e `data/idrografia.json` e aggiorna in `data/etichette.json` solo città, fiumi e laghi; mari, regioni, vette e capitali restano come sono. I nomi italiani dei grandi fiumi extraeuropei, che Natural Earth non fornisce, sono in una tabella dentro lo script.
+Lo script riscrive `data/paesi.json` e `data/idrografia.json` e aggiorna in `data/etichette.json` città, fiumi, laghi, mari, regioni e vette; le capitali restano come sono. Mari, regioni e vette già presenti conservano la loro posizione. I nomi italiani dei grandi fiumi extraeuropei, che Natural Earth non fornisce, sono in una tabella dentro lo script.
+
+### Carta fisica
+
+Per rifare la carta fisica servono anche `ne_10m_glaciated_areas.geojson` e `ne_10m_antarctic_ice_shelves_polys.geojson`, nella stessa cartella, e il modello ETOPO1 della NOAA a passo di 2 primi, circa 117 MB:
+
+<https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo180.nc?altitude%5B(-90.0):2:(90.0)%5D%5B(-180.0):2:(180.0)%5D>
+
+Poi, con Python e i pacchetti numpy, scipy e Pillow:
+
+```
+python strumenti/prepara-fisica.py <file etopo180.nc> <cartella con i file Natural Earth>
+```
+
+Lo script riscrive le quattro immagini in `img/`. I colori delle fasce altimetriche sono gli stessi della legenda in `index.html`: se li cambi in un posto, cambiali anche nell'altro.
 
 Poi aggiorna la versione citata in *Fonti e note* dentro `index.html`.
 
 ## Fonti e licenze
 
 - **Natural Earth**: confini, nomi, capitali, idrografia, nomi geografici. Dominio pubblico. Confini *de facto*.
-- **NASA**: Blue Marble Shaded Relief and Bathymetry, per i fondali, e rilievo altimetrico. Dominio pubblico.
-- **Natural Earth**, anche per la carta fisica: batimetrie delle regioni polari (oltre 75°, dove i dati NASA si fermano), ghiacciai e piattaforme glaciali antartiche.
+- **NOAA**: ETOPO1, altitudini e fondali della carta fisica e del rilievo 3D. Dominio pubblico.
+- **Natural Earth**, anche per la carta fisica: linea di costa, laghi, ghiacciai e piattaforme glaciali antartiche.
 - **globe.gl / three.js** (MIT), **d3-geo / d3-array / topojson-client** (ISC).

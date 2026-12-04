@@ -1,11 +1,13 @@
-// Rigenera data/paesi.json, data/idrografia.json e i nomi di città, fiumi e laghi in data/etichette.json
-// dai file GeoJSON di Natural Earth a scala 1:10 milioni.
+// Rigenera data/paesi.json, data/idrografia.json e i nomi di città, fiumi, laghi, mari, regioni e vette
+// in data/etichette.json dai file GeoJSON di Natural Earth a scala 1:10 milioni (le capitali restano come sono).
 //
 // Uso:   node strumenti/prepara-dati.js <cartella con i file ne_10m_*.geojson>
 // Serve mapshaper: `npm i -g mapshaper`, oppure la variabile MAPSHAPER con il percorso di bin/mapshaper.
 // File richiesti (https://github.com/nvkelso/natural-earth-vector/tree/master/geojson):
 //   ne_10m_admin_0_countries, ne_10m_rivers_lake_centerlines, ne_10m_rivers_europe,
-//   ne_10m_lakes, ne_10m_lakes_europe, ne_10m_populated_places_simple
+//   ne_10m_lakes, ne_10m_lakes_europe, ne_10m_populated_places_simple,
+//   ne_10m_geography_marine_polys, ne_10m_geography_regions_polys, ne_10m_geography_regions_points,
+//   ne_10m_geography_regions_elevation_points
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 
@@ -132,6 +134,43 @@ et.laghi = JSON.parse(fs.readFileSync(ptsFile, 'utf8')).features.filter(f => f.g
   .sort((a, b) => a.z - b.z)
   .filter(l => { if (visti.some(v => v.n === l.n && Math.abs(v.lon - l.lon) < 1 && Math.abs(v.lat - l.lat) < 1)) return false; visti.push(l); return true });
 
+// ---------- nomi fisici: mari, regioni, vette ----------
+// Le voci già presenti conservano la loro posizione; si aggiunge z, il livello di zoom da cui il nome compare
+// (min_label o min_zoom di Natural Earth). Le voci nuove prendono un punto interno all'area.
+const chiave = x => x.t + '|' + x.n;
+function puntiInterni(nome, feats) {
+  const f = path.join(TMP, nome + '-punti.json');
+  mapshaper(['-i', salva(nome + '.geojson', feats), '-points', 'inner', '-o', f, 'format=geojson']);
+  return JSON.parse(fs.readFileSync(f, 'utf8')).features.filter(f => f.geometry);
+}
+function unisci(vecchie, nuove) {
+  const per = new Map(vecchie.map(x => [chiave(x), x]));
+  return nuove.map(x => { const v = per.get(chiave(x)); return v ? { ...v, z: x.z } : x });
+}
+
+const mariNE = carica('ne_10m_geography_marine_polys.geojson').filter(f => f.geometry && (f.properties.name_it || f.properties.name))
+  .map(f => { const p = f.properties; return feat(f.geometry, { n: (p.name_it || p.name).replace(/\s+/g, ' '), t: p.featurecla, s: p.scalerank, z: r1(p.min_label) }) });
+et.mari = unisci(et.mari, puntiInterni('mari', mariNE).map(f => { const p = f.properties; return { n: p.n, t: p.t, s: p.s, z: p.z, lon: r2(f.geometry.coordinates[0]), lat: r2(f.geometry.coordinates[1]) } }))
+  .sort((a, b) => a.z - b.z);
+
+const regNE = carica('ne_10m_geography_regions_polys.geojson').filter(f => f.geometry && f.properties.FEATURECLA !== 'Dragons-be-here')
+  .map(f => { const p = f.properties; return feat(f.geometry, { n: (p.NAME_IT || p.NAME).replace(/\s+/g, ' '), t: p.FEATURECLA, s: p.SCALERANK, z: r1(p.MIN_LABEL) }) });
+const regioni = unisci(et.regioni, puntiInterni('regioni', regNE).map(f => { const p = f.properties; return { n: p.n, t: p.t, s: p.s, z: p.z, lon: r2(f.geometry.coordinates[0]), lat: r2(f.geometry.coordinates[1]) } }));
+// isole, capi, cascate e poli che esistono solo come punti; si scarta chi ripete un nome vicino
+const TIPO_PUNTO = { 'island': 'Island', 'island group': 'Island group', 'cape': 'Pen/cape', 'waterfall': 'Waterfall', 'pole': 'Pole', 'plain': 'Plain' };
+carica('ne_10m_geography_regions_points.geojson').forEach(f => {
+  const p = f.properties, [lon, lat] = f.geometry.coordinates, n = (p.name_it || p.name).replace(/\s+/g, ' ');
+  if (!TIPO_PUNTO[p.featurecla] || regioni.some(r => r.n === n && Math.abs(r.lon - lon) < 2 && Math.abs(r.lat - lat) < 2)) return;
+  regioni.push({ n, t: TIPO_PUNTO[p.featurecla], s: p.scalerank, z: r1(p.min_zoom), lon: r2(lon), lat: r2(lat) });
+});
+et.regioni = regioni.sort((a, b) => a.z - b.z);
+
+const TIPO_VETTA = new Set(['mountain', 'spot elevation', 'pass', 'depression']);
+et.vette = unisci(et.vette, carica('ne_10m_geography_regions_elevation_points.geojson')
+  .filter(f => TIPO_VETTA.has(f.properties.featurecla) && (f.properties.name_it || f.properties.name) && f.properties.elevation != null)
+  .map(f => { const p = f.properties, [lon, lat] = f.geometry.coordinates; return { n: (p.name_it || p.name).replace(/\s+/g, ' '), t: p.featurecla, s: p.scalerank, e: p.elevation, z: r1(p.min_zoom), lon: r2(lon), lat: r2(lat) } }))
+  .sort((a, b) => a.z - b.z || b.e - a.e);
+
 fs.writeFileSync(path.join(DATA, 'etichette.json'), JSON.stringify(et));
-console.log(`nomi: ${et.citta.length} città, ${et.fiumi.length} fiumi, ${et.laghi.length} laghi`);
+console.log(`nomi: ${et.citta.length} città, ${et.fiumi.length} fiumi, ${et.laghi.length} laghi, ${et.mari.length} mari, ${et.regioni.length} regioni, ${et.vette.length} vette`);
 fs.rmSync(TMP, { recursive: true, force: true });
