@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Globo terrestre</title>
-<meta name="description" content="Globo terrestre 3D interattivo con carta fisica e politica sovrapponibili.">
+<meta name="description" content="Globo terrestre 3D interattivo con carta fisica e politica sovrapponibili, giorno e notte in tempo reale e inclinazione dell'asse terrestre.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
@@ -69,6 +69,24 @@ details a{color:var(--acc)}
 .et.citta{font:400 12px/1 "Alegreya Sans",sans-serif}
 .et.citta i{left:-3px;top:-3px;width:6px;height:6px;border-width:1.2px}
 .et.acqua{font:italic 500 12px/1 Alegreya,serif;color:#1f5a99;text-shadow:0 0 3px #eef6ff,0 0 3px #eef6ff,0 0 6px #eef6ffcc}
+/* Sole e stagioni */
+.tempo{display:flex;align-items:center;gap:10px;margin-top:6px}
+.tempo output{flex:1;line-height:1.25;font-variant-numeric:tabular-nums}
+.tempo small{display:block;color:var(--soft);font-size:13px}
+.tempo button{font:500 15px "Alegreya Sans",sans-serif;min-height:40px;padding:0 14px;border:1px solid var(--line);background:#fffdf7;color:var(--ink);border-radius:8px;cursor:pointer}
+.tempo button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cursore{display:grid;grid-template-columns:46px 1fr;align-items:center;gap:8px}
+.cursore label{color:var(--soft);font-size:15px}
+.stagioni button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:4px 2px;font-size:13px;min-height:44px}
+.stagioni small{color:var(--soft);font-size:12px}
+.dati{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;font-size:15px}
+.dati dt{color:var(--soft)}
+.dati dd{margin:0;font-variant-numeric:tabular-nums}
+.leg-sole{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.leg-sole li{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start}
+.leg-sole i{display:block;height:5px;border-radius:3px;margin-top:.55em;box-shadow:0 0 0 1px #0004}
+#etsole{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#etsole span{position:absolute;left:0;top:0;font:700 14px/1 "Alegreya Sans",sans-serif;color:#f6e3a8;text-shadow:0 0 3px #0b1326,0 0 3px #0b1326,0 0 7px #0b1326;white-space:nowrap}
 @media(max-width:760px){
  body{overflow:auto}
  .app{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto}
@@ -84,6 +102,7 @@ details a{color:var(--acc)}
  <div class="stage" id="stage">
   <div class="stelle"></div>
   <div id="globo" role="img" aria-label="Globo terrestre interattivo: trascina per ruotare, scorri o pizzica per ingrandire"></div>
+  <div id="etsole" aria-hidden="true"></div>
   <div id="attesa">Carico il globo…</div>
  </div>
  <aside class="pannello">
@@ -125,6 +144,31 @@ details a{color:var(--acc)}
    <p class="nota">Tocca uno Stato sul globo, o cercalo qui sopra, per vederne la scheda.</p>
   </section>
 
+  <section aria-labelledby="t-sole">
+   <h3 id="t-sole">Sole e stagioni</h3>
+   <div class="voci">
+    <label><input type="checkbox" id="notte" checked>Giorno e notte</label>
+    <label><input type="checkbox" id="assi" checked>Asse ed eclittica</label>
+   </div>
+   <div class="tempo"><output id="quando" for="giorno ora"></output><button type="button" id="adesso" aria-pressed="true">Adesso</button></div>
+   <div class="cursore"><label for="giorno">Giorno</label><input type="range" id="giorno" min="0" max="364" step="1"></div>
+   <div class="preset stagioni" id="stagioni"></div>
+   <div class="cursore"><label for="ora">Ora</label><input type="range" id="ora" min="0" max="1439" step="1"></div>
+   <dl class="dati" id="soledati"></dl>
+   <div class="azioni"><button type="button" id="vsole">Vista dal Sole</button><button type="button" id="vlato">Vista di lato</button></div>
+   <details>
+    <summary>Come leggere asse ed eclittica</summary>
+    <ul class="leg-sole">
+     <li><i style="background:#e3ecfb"></i><span>Asse di rotazione della Terra: passa per i poli, la freccia indica il Nord. L'anello azzurro è il piano dell'equatore.</span></li>
+     <li><i style="background:#f2bd45"></i><span>Asse dell'eclittica: è perpendicolare al piano dell'orbita della Terra intorno al Sole. Tra i due assi c'è l'inclinazione dell'asse terrestre, circa 23,4°.</span></li>
+     <li><i style="background:#f2bd4555;height:11px;margin-top:.35em"></i><span>Piano dell'eclittica, cioè dell'orbita: il Sole si trova sempre su questo piano.</span></li>
+     <li><i style="background:#ffd23f"></i><span>Raggio del Sole: cade a perpendicolo sul punto in cui il Sole è allo zenit.</span></li>
+    </ul>
+    <p>Durante l'anno il Sole percorre l'eclittica e la sua declinazione, cioè la latitudine del punto in cui è allo zenit, va da +23,4° al solstizio di giugno a −23,4° al solstizio di dicembre: è questa inclinazione a dare le stagioni. Sposta il cursore del giorno per vederlo.</p>
+    <p>Qui la Terra resta ferma e si muove il punto di vista: per questo, con il passare delle ore, è l'eclittica a girare intorno all'asse terrestre. <em>Vista di lato</em> mostra i due assi affiancati, l'asse terrestre in verticale e l'altro inclinato di 23,4°.</p>
+   </details>
+  </section>
+
   <section class="legenda" id="legenda">
    <h3>Altitudini (valori indicativi)</h3>
    <div class="barra"></div>
@@ -142,6 +186,7 @@ details a{color:var(--acc)}
    <p>Popolazione: stima Natural Earth, con l'anno indicato nella scheda. Superficie calcolata dal contorno semplificato, quindi approssimata.</p>
    <p>Carta fisica: altitudini e fondali da <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">ETOPO1</a> della NOAA (dominio pubblico), a passo di 2 primi, con ombreggiatura calcolata; ghiacciai, piattaforme glaciali, laghi e linea di costa da Natural Earth. Sugli schermi grandi l'immagine è di 8192×4096 pixel, circa 5 km per pixel all'equatore. Le fasce di colore sono indicative.</p>
    <p>Mari, regioni fisiche, vette, passi e depressioni: Natural Earth, con i nomi italiani dove esistono.</p>
+   <p>Posizione del Sole: formule approssimate dell'<em>Astronomical Almanac</em>, precise a circa un centesimo di grado, calcolate dall'orologio del dispositivo. Il confine tra giorno e notte è quello geometrico, senza la rifrazione dell'atmosfera; i limiti del Sole di mezzanotte e della notte polare sono quindi indicativi, di circa un grado.</p>
    <p>3D: <a href="https://github.com/vasturiano/globe.gl">globe.gl</a> (three.js), d3-geo, topojson.</p>
   </details>
  </aside>
@@ -270,15 +315,22 @@ function aggancia(){
  const m=globo.globeMaterial();let ret=null,gm=null;
  globo.scene().traverse(o=>{if(!ret&&o.isLineSegments)ret=o;if(!gm&&o.isMesh&&o.material===m)gm=o});
  if(m&&m.map&&m.map.image&&m.map.image.width&&ret&&gm){
+  classi(ret,gm,m);
+  SOLE={dir:{value:new T3.V(0,0,1)},on:{value:sole.notte?1:0}};
+  LUCE=(globo.lights()||[]).find(l=>l.isDirectionalLight)||null;if(LUCE)LUCE0={pos:LUCE.position.clone(),i:LUCE.intensity};
+  conLuce(m,1);
   let an=1;try{an=globo.renderer().capabilities.getMaxAnisotropy()}catch(e){}
   m.map.anisotropy=an;m.map.needsUpdate=true;
   // strato trasparente: stessa sfera e stesso materiale (luci, rilievo), con la tela come immagine
   tex=new m.map.constructor(cv);tex.colorSpace=m.map.colorSpace;tex.anisotropy=an;
   // (clone() fallisce: globe.gl lascia a null alcuni colori del materiale)
-  const om=new m.constructor({map:tex,bumpMap:m.bumpMap,bumpScale:m.bumpScale,transparent:true,depthWrite:false});
+  // polygonOffset: lo strato dista dal globo meno della precisione della profondità, e senza spinta verso la camera
+  // vicino al bordo del globo compariva a chiazze la carta fisica (z-fighting)
+  const om=new m.constructor({map:tex,bumpMap:m.bumpMap,bumpScale:m.bumpScale,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
   if('shininess' in m)om.shininess=m.shininess;
+  conLuce(om,1);
   STRATO=new gm.constructor(gm.geometry,om);STRATO.scale.setScalar(1.0002);STRATO.renderOrder=1;STRATO.raycast=()=>{};gm.add(STRATO);rilievo();
-  costruisciLinee(ret);componi();aggiornaEtichette();$('#attesa').remove();
+  costruisciLinee(ret);preparaSole(ret.parent);aggiornaSole();componi();aggiornaEtichette();$('#attesa').remove();
  }else setTimeout(aggancia,120);
 }
 // rilievo 3D: sfuma sotto quota 0,31, perché da vicino ogni pixel della mappa delle altitudini diventa un gradino;
@@ -288,13 +340,180 @@ function rilievo(){
  if(STRATO){const o=STRATO.material;if(o.bumpMap!==m.bumpMap){o.bumpMap=m.bumpMap;o.needsUpdate=true}o.bumpScale=b} // la mappa può arrivare dopo
 }
 
+// Sole. Posizione con le formule approssimate dell'Astronomical Almanac (errore di circa 0,01°): il punto in cui il Sole
+// è allo zenit ha per latitudine la declinazione e per longitudine l'ascensione retta meno il tempo siderale di Greenwich;
+// il polo nord dell'eclittica ha ascensione retta 18h e declinazione 90° − ε (ε = inclinazione dell'asse terrestre)
+const K=Math.PI/180,giro=x=>((x+180)%360+360)%360-180;
+function astro(ms){
+ const n=ms/864e5-10957.5; // giorni da J2000, 1° gennaio 2000 ore 12 UT
+ const L=280.460+0.9856474*n,g=(357.528+0.9856003*n)*K;
+ const lam=(L+1.915*Math.sin(g)+0.020*Math.sin(2*g))*K,eps=(23.439-4e-7*n)*K;
+ const ra=Math.atan2(Math.cos(eps)*Math.sin(lam),Math.cos(lam)),dec=Math.asin(Math.sin(eps)*Math.sin(lam));
+ const gmst=280.46061837+360.98564736629*n;
+ return{lat:dec/K,lng:giro(ra/K-gmst),eps:eps/K,lngEcl:giro(270-gmst),lam:(lam/K%360+360)%360};
+}
+// istante dell'equinozio o del solstizio k (0 marzo, 1 giugno, 2 settembre, 3 dicembre): longitudine del Sole 90°·k
+function istante(anno,k){
+ let t=Date.UTC(anno,2+3*k,21);
+ for(let i=0;i<4;i++)t+=giro(90*k-astro(t).lam)/0.98564736*864e5;
+ return t;
+}
+// stesso sistema di coordinate di globo.getCoords e delle linee vettoriali
+const vett=(lat,lng)=>{const f=(90-lat)*K,t=(90-lng)*K,s=Math.sin(f);return new T3.V(s*Math.cos(t),Math.cos(f),s*Math.sin(t))};
+const liscio=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+
+let T=Date.now(),vivo=true,SOLE=null,LUCE=null,LUCE0=null,D=null,annoStag=null,vista='';
+const sole={notte:true,assi:true};
+
+// giorno e notte: il colore di globo, strato e linee si scurisce sul lato in ombra, con una fascia di crepuscolo
+// (da 12° sotto l'orizzonte a 4° sopra) e una tinta calda vicino al terminatore. forza 1 per la carta, meno per le linee
+const GLSL_SOLE=`{
+ float dS=dot(normalize(vPosSole),uSole);
+ vec3 k=mix(mix(vec3(1.0),vec3(.10,.13,.24),uForza),vec3(1.0),smoothstep(-.21,.07,dS));
+ k*=mix(vec3(1.0),vec3(1.0,.74,.55),exp(-pow((dS+.03)/.07,2.0))*.5*uForza);
+ gl_FragColor.rgb*=mix(vec3(1.0),k,uNotte);
+}
+`;
+function conLuce(mt,forza){
+ mt.onBeforeCompile=sh=>{
+  Object.assign(sh.uniforms,{uSole:SOLE.dir,uNotte:SOLE.on,uForza:{value:forza}});
+  sh.vertexShader='varying vec3 vPosSole;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n\tvPosSole=(modelMatrix*vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader='varying vec3 vPosSole;\nuniform vec3 uSole;\nuniform float uNotte,uForza;\n'+sh.fragmentShader.replace('#include <tonemapping_fragment>',GLSL_SOLE+'\t#include <tonemapping_fragment>');
+ };
+ mt.customProgramCacheKey=()=>'sole1';mt.needsUpdate=true;return mt;
+}
+
+// asse terrestre, asse e piano dell'eclittica, raggio del Sole. L'asse terrestre è fisso nel sistema del globo; il gruppo
+// dell'eclittica è costruito con il Sole sull'asse x e il polo dell'eclittica sull'asse y, e a ogni aggiornamento si orienta
+function preparaSole(dove){
+ const {G,A,V,Mesh,MP,ML,LS,Grp}=T3,RG=globo.getGlobeRadius(),mats=[];
+ const geo=(pos,idx)=>{const g=new G();g.setAttribute('position',new A(new Float32Array(pos),3));if(idx){g.setIndex(idx);g.computeVertexNormals()}return g};
+ // materiali che non risentono delle luci: colore nero, emissione del colore voluto
+ const mat=(col,op,x)=>{const m=new MP(Object.assign({color:0,emissive:col,specular:0,shininess:0,transparent:true,opacity:op,depthWrite:false,side:2},x));m.userData.op=op;mats.push(m);return m};
+ const matL=(col,op)=>{const m=new ML({color:col,transparent:true,opacity:op,depthWrite:false});m.userData.op=op;mats.push(m);return m};
+ const metti=(o,p)=>{o.renderOrder=4;o.raycast=()=>{};p.add(o);return o};
+ const mesh=(g,m,p)=>metti(new Mesh(g,m),p),linea=(pos,m,p)=>metti(new LS(geo(pos),m),p);
+ const giri=(c,d,r,n)=>{const u=(Math.abs(d.y)<.9?new V(0,1,0):new V(1,0,0)).cross(d).normalize(),w=d.clone().cross(u),p=[];
+  for(let i=0;i<n;i++){const t=2*Math.PI*i/n;p.push(c.clone().addScaledVector(u,r*Math.cos(t)).addScaledVector(w,r*Math.sin(t)))}return p};
+ const cilindro=(a,b,r,n=12)=>{const d=b.clone().sub(a).normalize(),ca=giri(a,d,r,n),cb=giri(b,d,r,n),pos=[],idx=[];
+  for(let i=0;i<n;i++){pos.push(...ca[i].toArray(),...cb[i].toArray());const j=(i+1)%n;idx.push(2*i,2*j,2*i+1,2*i+1,2*j,2*j+1)}return geo(pos,idx)};
+ const cono=(a,b,r,n=20)=>{const d=b.clone().sub(a).normalize(),ca=giri(a,d,r,n),pos=[...a.toArray(),...b.toArray()],idx=[];
+  for(let i=0;i<n;i++){pos.push(...ca[i].toArray());const j=(i+1)%n;idx.push(1,2+i,2+j,0,2+j,2+i)}return geo(pos,idx)};
+ const sfera=(c,r,n=14)=>{const pos=[],idx=[],m=2*n+1;
+  for(let i=0;i<=n;i++){const f=Math.PI*i/n;for(let j=0;j<=2*n;j++){const t=Math.PI*j/n;pos.push(c.x+r*Math.sin(f)*Math.cos(t),c.y+r*Math.cos(f),c.z+r*Math.sin(f)*Math.sin(t))}}
+  for(let i=0;i<n;i++)for(let j=0;j<2*n;j++){const a=i*m+j,b=a+m;idx.push(a,b,a+1,a+1,b,b+1)}return geo(pos,idx)};
+ // cerchio e anello nel piano xz
+ const cerchio=(r,n=180)=>{const p=[];for(let i=0;i<n;i++){const a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n;p.push(r*Math.cos(a),0,r*Math.sin(a),r*Math.cos(b),0,r*Math.sin(b))}return p};
+ const anello=(r1,r2,n=160)=>{const pos=[],idx=[];for(let i=0;i<n;i++){const t=2*Math.PI*i/n,c=Math.cos(t),s=Math.sin(t);pos.push(r1*c,0,r1*s,r2*c,0,r2*s);const j=(i+1)%n;idx.push(2*i,2*i+1,2*j,2*j,2*i+1,2*j+1)}return geo(pos,idx)};
+
+ const asse=metti(new Grp(),dove),ecl=metti(new Grp(),dove),bianco='#e3ecfb',oro='#f2bd45',giallo='#ffd23f';
+ mesh(cilindro(new V(0,-1.42*RG,0),new V(0,1.4*RG,0),.7),mat(bianco,.95),asse);
+ mesh(cono(new V(0,1.4*RG,0),new V(0,1.52*RG,0),2.6),mat(bianco,.95),asse);
+ linea(cerchio(1.45*RG),matL('#a9c8f0',.55),asse); // piano dell'equatore
+ mesh(cilindro(new V(0,-1.36*RG,0),new V(0,1.34*RG,0),.6),mat(oro,.95),ecl);
+ mesh(cono(new V(0,1.34*RG,0),new V(0,1.45*RG,0),2.4),mat(oro,.95),ecl);
+ mesh(anello(1.015*RG,1.45*RG),mat(oro,.13,{blending:2}),ecl); // additivo: schiarisce senza velare la carta
+ linea(cerchio(1.45*RG),matL(oro,.85),ecl);
+ const ms=[mat(giallo,1),mat('#ffe9a0',.22,{blending:2}),mat(giallo,.95),mat(giallo,.95)],ps=new V(1.95*RG,0,0);
+ ms.forEach(m=>m.userData.sole=1);
+ mesh(sfera(ps,7),ms[0],ecl);mesh(sfera(ps,12),ms[1],ecl);
+ mesh(cilindro(new V(1.12*RG,0,0),new V(1.86*RG,0,0),.55),ms[2],ecl);
+ mesh(cono(new V(1.125*RG,0,0),new V(1.004*RG,0,0),3),ms[3],ecl);
+ // arco dell'inclinazione tra i due assi, ricalcolato a ogni aggiornamento
+ const arco=linea(new Array(6*32).fill(0),matL('#f6e3a8',.95),dove);
+ const et=t=>{const s=document.createElement('span');s.textContent=t;$('#etsole').appendChild(s);return s};
+ D={dove,asse,ecl,arco,mats,RG,ver:0,et:[{el:et('N'),v:new V(0,1.6*RG,0)},{el:et('S'),v:new V(0,-1.52*RG,0)},{el:et(''),v:new V()}]};
+}
+
+function aggiornaSole(){
+ const s=astro(T);
+ if(D){
+  const {V,M4}=T3,RG=D.RG,S=vett(s.lat,s.lng),E=vett(90-s.eps,s.lngEcl);
+  SOLE.dir.value.copy(S).transformDirection(D.dove.matrixWorld);
+  // la luce del globo viene dal Sole. globe.gl la tara per arrivare dall'alto, di sbieco: di fronte al Sole la carta
+  // risulterebbe sovraesposta, quindi l'intensità si dimezza
+  if(LUCE){LUCE.position.copy(sole.notte?SOLE.dir.value:LUCE0.pos);LUCE.intensity=LUCE0.i*(sole.notte?0.5:1)}
+  D.ecl.quaternion.setFromRotationMatrix(new M4().makeBasis(S,E,S.clone().cross(E)));
+  const N=new V(0,1,0),e=s.eps*K,pt=(t,r)=>N.clone().multiplyScalar(Math.sin((1-t)*e)).addScaledVector(E,Math.sin(t*e)).multiplyScalar(r/Math.sin(e));
+  const a=D.arco.geometry.attributes.position;
+  for(let i=0;i<32;i++){const p=pt(i/32,1.2*RG),q=pt((i+1)/32,1.2*RG);a.setXYZ(2*i,p.x,p.y,p.z);a.setXYZ(2*i+1,q.x,q.y,q.z)}
+  a.needsUpdate=true;D.arco.geometry.computeBoundingSphere();
+  D.et[2].v.copy(pt(.5,1.31*RG));D.et[2].el.textContent=dec1(s.eps)+'°';
+  D.ver++;
+ }
+ pannello(s);
+}
+
+const dec1=n=>n.toFixed(1).replace('.',','),dec2=n=>n.toFixed(2).replace('.',',');
+const fData=new Intl.DateTimeFormat('it-IT',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+const fOra=new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
+const fBreve=new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short'});
+const fLungo=new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function pannello(s){
+ const d=new Date(T),q=$('#quando'),b=document.createElement('strong'),n=document.createElement('small');
+ b.textContent=fData.format(d)+', '+fOra.format(d);n.textContent=vivo?'in tempo reale':'momento scelto';q.textContent='';q.append(b,n);
+ $('#adesso').setAttribute('aria-pressed',String(vivo));
+ const anno=d.getFullYear(),g0=new Date(anno,0,1),gi=$('#giorno');
+ gi.max=String(Math.round((new Date(anno+1,0,1)-g0)/864e5)-1);
+ gi.value=String(Math.round((new Date(anno,d.getMonth(),d.getDate())-g0)/864e5));
+ $('#ora').value=String(d.getHours()*60+d.getMinutes());
+ stagioni(anno);
+ const dl=$('#soledati');dl.textContent='';
+ const riga=(k,v)=>{const t=document.createElement('dt');t.textContent=k;const x=document.createElement('dd');x.textContent=v;dl.append(t,x)};
+ const z=P.length?trova(s.lng,s.lat):null,p=dec1(90-Math.abs(s.lat))+'°';
+ riga('Sole allo zenit',gradi(s.lat,'N','S')+', '+gradi(s.lng,'E','O')+(z?' ('+z.properties.n+')':''));
+ riga('Declinazione',(s.lat<0?'−':'+')+dec1(Math.abs(s.lat))+'°');
+ if(Math.abs(s.lat)<0.5)riga('Ai poli','Sole sull\'orizzonte');
+ else{riga('Sole di mezzanotte','oltre '+p+' '+(s.lat>0?'N':'S'));riga('Notte polare','oltre '+p+' '+(s.lat>0?'S':'N'))}
+ riga('Inclinazione dell\'asse',dec2(s.eps)+'°');
+}
+const STAG=[['Equinozio','di marzo'],['Solstizio','di giugno'],['Equinozio','di settembre'],['Solstizio','di dicembre']];
+function stagioni(anno){
+ if(anno===annoStag)return;annoStag=anno;
+ const box=$('#stagioni');box.textContent='';
+ STAG.forEach(([nome,mese],k)=>{
+  const t=istante(anno,k),d=new Date(t),b=document.createElement('button'),x=document.createElement('span'),y=document.createElement('small');
+  b.type='button';b.dataset.t=String(t);b.title=nome+' '+mese+': '+fLungo.format(d);x.textContent=nome;y.textContent=fBreve.format(d);b.append(x,y);box.appendChild(b);
+ });
+}
+
+// a ogni fotogramma, solo se la vista è cambiata: assi che sfumano da vicino, Sole che si attenua se copre il globo, etichette
+const stage=$('#stage');
+function ciclo(){
+ requestAnimationFrame(ciclo);
+ if(!D)return;
+ const cam=globo.camera(),p=cam.position,w=stage.clientWidth,h=stage.clientHeight;
+ const k=p.x.toFixed(1)+','+p.y.toFixed(1)+','+p.z.toFixed(1)+'|'+D.ver+'|'+sole.assi+'|'+w+'x'+h;
+ if(k===vista)return;vista=k;
+ const RG=D.RG,dist=p.length(),f=sole.assi?liscio(1.4,2.1,dist/RG):0;
+ const fs=1-liscio(Math.cos(34*K),Math.cos(16*K),p.dot(SOLE.dir.value)/dist);
+ D.asse.visible=D.ecl.visible=D.arco.visible=f>0;
+ for(const m of D.mats)m.opacity=m.userData.op*f*(m.userData.sole?fs:1);
+ for(const x of D.et){
+  let ok=f>0.3;
+  if(ok){
+   // nascosta se il segmento dalla camera all'etichetta passa dentro il globo
+   const q=x.v.clone().applyMatrix4(D.dove.matrixWorld),d=q.clone().sub(p),t=Math.min(1,Math.max(0,-p.dot(d)/d.lengthSq()));
+   ok=p.clone().addScaledVector(d,t).length()>RG;
+   const s=q.project(cam);ok=ok&&s.z<1;
+   if(ok)x.el.style.transform='translate('+((s.x+1)*w/2).toFixed(1)+'px,'+((1-s.y)*h/2).toFixed(1)+'px) translate(-50%,-50%)';
+  }
+  x.el.style.visibility=ok?'visible':'hidden';x.el.style.opacity=String(f);
+ }
+}
+
 // linee vettoriali (confini, coste, fiumi, rive): restano nitide a ogni ingrandimento, a differenza della texture.
 // globe.gl non espone three.js: le classi si ricavano dal reticolato interno, che esiste sempre (nascosto).
 const LIN={fiumi:[],rive:[]};
 const tratti=g=>!g?[]:g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'||g.type==='Polygon'?g.coordinates:g.type==='MultiPolygon'?g.coordinates.flat():[];
-function costruisciLinee(ret){
+let T3=null;
+function classi(ret,gm,m){
  let G=ret.geometry.constructor;while(G&&!Object.prototype.hasOwnProperty.call(G.prototype,'setAttribute'))G=Object.getPrototypeOf(G);
- const A=ret.geometry.attributes.position.constructor,M=ret.material.constructor,S=ret.constructor,dove=ret.parent;
+ T3={G,A:ret.geometry.attributes.position.constructor,ML:ret.material.constructor,LS:ret.constructor,
+  Mesh:gm.constructor,MP:m.constructor,V:gm.position.constructor,M4:gm.matrix.constructor,Grp:ret.parent.constructor};
+}
+function costruisciLinee(ret){
+ const {G,A,ML:M,LS:S}=T3,dove=ret.parent;
  const RG=globo.getGlobeRadius()*1.0005;
  const crea=(linee,col,op)=>{
   // stessa formula di globo.getCoords, che chiamata centinaia di migliaia di volte è troppo lenta
@@ -308,7 +527,7 @@ function costruisciLinee(ret){
    const f=d3.geoInterpolate(a,b);let p=a;for(let k=1;k<=n;k++){const q=k===n?b:f(k/n);pt(p);pt(q);p=q}
   }
   const g=new G();g.setAttribute('position',new A(new Float32Array(v),3));
-  const o=new S(g,new M({color:col,transparent:true,opacity:op,depthWrite:false}));o.renderOrder=2;dove.add(o);return o;
+  const o=new S(g,conLuce(new M({color:col,transparent:true,opacity:op,depthWrite:false}),0.6));o.renderOrder=2;dove.add(o);return o;
  };
  LIN.crea=crea;LIN.dove=dove;
  LIN.coste=crea(tratti(RETE.coste),'#1d3a5c',0.45);
@@ -449,6 +668,20 @@ function vaiA(nome){
 }
 $('#cerca').addEventListener('change',e=>vaiA(e.target.value));
 $('#cerca').addEventListener('keydown',e=>{if(e.key==='Enter')vaiA(e.target.value)});
+// Sole e stagioni: in tempo reale finché non si sceglie un altro momento; «Adesso» torna all'ora attuale
+$('#notte').addEventListener('change',e=>{sole.notte=e.target.checked;if(SOLE)SOLE.on.value=sole.notte?1:0;aggiornaSole()});
+$('#assi').addEventListener('change',e=>{sole.assi=e.target.checked;vista=''});
+$('#adesso').addEventListener('click',()=>{vivo=true;T=Date.now();aggiornaSole()});
+$('#giorno').addEventListener('input',e=>{const d=new Date(T);vivo=false;T=new Date(d.getFullYear(),0,1+ +e.target.value,d.getHours(),d.getMinutes()).getTime();aggiornaSole()});
+$('#ora').addEventListener('input',e=>{const d=new Date(T);vivo=false;T=new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,+e.target.value).getTime();aggiornaSole()});
+$('#stagioni').addEventListener('click',e=>{const b=e.target.closest('button');if(b){vivo=false;T=+b.dataset.t;aggiornaSole()}});
+$('#vsole').addEventListener('click',()=>{const s=astro(T);vola_(s.lat,s.lng,Math.max(alt,2))});
+// di lato: dall'equatore, perpendicolarmente al piano dei due assi, dalla parte del Sole
+$('#vlato').addEventListener('click',()=>{const s=astro(T),a=giro(s.lngEcl+90),b=giro(s.lngEcl-90);vola_(0,Math.cos((s.lng-a)*K)>=Math.cos((s.lng-b)*K)?a:b,Math.max(alt,2.9))});
+const oraAttuale=()=>{if(vivo){T=Date.now();aggiornaSole()}};
+setInterval(oraAttuale,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)oraAttuale()});
+aggiornaSole();requestAnimationFrame(ciclo);
 }
 </script>
 </body>
