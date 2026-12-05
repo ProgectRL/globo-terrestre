@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Globo terrestre</title>
-<meta name="description" content="Globo terrestre 3D interattivo con carta fisica e politica sovrapponibili, giorno e notte in tempo reale e inclinazione dell'asse terrestre.">
+<meta name="description" content="Globo terrestre 3D interattivo con carta fisica e politica sovrapponibili, giorno e notte in tempo reale, inclinazione dell'asse terrestre e la Luna con le sue fasi.">
 <!-- icone: scheda del browser, schermata Home di iPhone (apple-touch-icon) e Android (manifest); vedi strumenti/prepara-icone.py -->
 <link rel="icon" type="image/png" sizes="32x32" href="img/icona-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/icona-192.png">
@@ -95,6 +95,11 @@ details a{color:var(--acc)}
 .leg-sole{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
 .leg-sole li{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start}
 .leg-sole i{display:block;height:5px;border-radius:3px;margin-top:.55em;box-shadow:0 0 0 1px #0004}
+/* Luna: il disco come appare in cielo dal punto scelto, con i dati accanto */
+.lunavista{display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:center;margin-top:8px}
+#lunadisco{display:block;width:140px;height:140px}
+#lunatesto{display:flex;flex-direction:column;gap:2px;line-height:1.3;font-size:15px}
+#lunatesto small{color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
 #etsole{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #etsole span{position:absolute;left:0;top:0;font:700 14px/1 "Alegreya Sans",sans-serif;color:#f6e3a8;text-shadow:0 0 3px #0b1326,0 0 3px #0b1326,0 0 7px #0b1326;white-space:nowrap}
 @media(max-width:760px){
@@ -184,6 +189,18 @@ details a{color:var(--acc)}
    <div class="voci">
     <label><input type="checkbox" id="lunaorbita" checked>Luna e orbita</label>
    </div>
+   <div class="lunavista"><canvas id="lunadisco" role="img" aria-label="La Luna in cielo"></canvas><div id="lunatesto"></div></div>
+   <div class="preset stagioni" id="fasi"></div>
+   <dl class="dati" id="lunadati"></dl>
+   <div class="azioni"><button type="button" id="vluna">Vista dalla Luna</button></div>
+   <details>
+    <summary>Come leggere la Luna</summary>
+    <p>La Luna è sempre illuminata per metà, dalla parte del Sole. La fase dipende da quanta di quella metà vediamo dalla Terra: niente alla Luna nuova, quando la Luna passa fra la Terra e il Sole; tutta alla Luna piena, quando è la Terra a stare in mezzo. Il riquadro mostra la Luna come appare in cielo dal punto toccato sul globo, con lo zenit in alto.</p>
+    <p>Da una Luna nuova alla successiva passano in media 29,5 giorni, mentre per un giro intorno alla Terra alla Luna ne bastano 27,3: nel frattempo la Terra si è spostata lungo la sua orbita, e la Luna deve fare ancora un tratto di strada per tornare nella stessa posizione rispetto al Sole.</p>
+    <p>L'orbita della Luna, tratteggiata, è inclinata di circa 5° sul piano dell'eclittica e lo attraversa in due punti, i nodi. Per questo di solito la Luna nuova passa un po' sopra o un po' sotto il Sole, e la Luna piena sopra o sotto l'ombra della Terra: le eclissi capitano solo quando la Luna nuova o piena cade vicino a un nodo.</p>
+    <p>Nello stesso istante la fase è la stessa in tutto il mondo, ma il disco appare ruotato secondo il luogo: nell'emisfero australe la falce è capovolta rispetto all'Italia. Prova a toccare l'Australia o l'Argentina.</p>
+    <p>Vista da fuori, la Luna mostra quasi la stessa fase della Terra che le sta accanto. Dalla Luna, invece, la Terra ha la fase opposta: quando da noi è Luna piena, lassù è «Terra nuova». <em>Vista dalla Luna</em> lo mostra. Sul globo distanza e dimensioni della Luna non sono in scala: la Luna vera sta a circa 60 raggi terrestri.</p>
+   </details>
   </section>
 
   <section class="legenda" id="legenda">
@@ -204,6 +221,7 @@ details a{color:var(--acc)}
    <p>Carta fisica: altitudini e fondali da <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">ETOPO1</a> della NOAA (dominio pubblico), a passo di 2 primi, con ombreggiatura calcolata; ghiacciai, piattaforme glaciali, laghi e linea di costa da Natural Earth. Sugli schermi grandi l'immagine è di 8192×4096 pixel, circa 5 km per pixel all'equatore. Le fasce di colore sono indicative.</p>
    <p>Mari, regioni fisiche, vette, passi e depressioni: Natural Earth, con i nomi italiani dove esistono.</p>
    <p>Posizione del Sole: formule approssimate dell'<em>Astronomical Almanac</em>, precise a circa un centesimo di grado, calcolate dall'orologio del dispositivo. Il confine tra giorno e notte è quello geometrico, senza la rifrazione dell'atmosfera; i limiti del Sole di mezzanotte e della notte polare sono quindi indicativi, di circa un grado.</p>
+   <p>Posizione della Luna: serie di Jean Meeus, <em>Astronomical Algorithms</em> (2ª ed., cap. 47), con un errore di circa 10″; fase e lembo illuminato dal cap. 48, angolo parallattico dal cap. 14. Gli istanti delle fasi coincidono con quelli pubblicati entro un minuto circa. Il riquadro mostra sempre la stessa faccia, senza la librazione (la piccola oscillazione che lascia vedere un poco oltre i bordi), e l'altezza sull'orizzonte non tiene conto della rifrazione. Sul globo distanza e dimensioni della Luna sono simboliche.</p>
    <p>Carta della Luna: <a href="https://svs.gsfc.nasa.gov/4720">CGI Moon Kit</a> del NASA Scientific Visualization Studio, dalle immagini del Lunar Reconnaissance Orbiter.</p>
    <p>3D: <a href="https://github.com/vasturiano/globe.gl">globe.gl</a> (three.js), d3-geo, topojson.</p>
   </details>
@@ -613,6 +631,62 @@ function aggiornaLuna(s){
   const N=vett(nd.dec,giro(nd.ra-s.gmst)).multiplyScalar(r);DL.nodi[0].position.copy(N);DL.nodi[1].position.copy(N).negate();
   if(D)D.ver++;
  }
+ pannelloLuna(l,faseLuna(l,s),cieloLuna(l,s,puntoLuna.lat,puntoLuna.lng));
+}
+
+// riquadro: la Luna come appare in cielo dal punto scelto (Roma finché non se ne tocca un altro), con lo zenit in alto
+let puntoLuna={lat:41.9,lng:12.5,nome:'Roma'},lzLuna=null,pixLuna=null;
+const FASI=['Luna nuova','Primo quarto','Luna piena','Ultimo quarto'];
+// disco disegnato pixel per pixel come una sfera vista da lontano. Nel piano dell'immagine x va a destra, y in alto,
+// z verso chi guarda; rot e asse sono misurati dallo zenit in senso antiorario (verso est). Il Sole sta dalla parte del
+// lembo illuminato, a un angolo i (angolo di fase) dalla direzione di chi guarda; l'est lunare è a destra del nord
+function disegnaDisco(tela,f,c,sotto){
+ const L=Math.round(140*Math.min(2,devicePixelRatio||1));if(tela.width!==L)tela.width=tela.height=L;
+ if(imgLuna&&!pixLuna){const o=document.createElement('canvas');o.width=imgLuna.naturalWidth;o.height=imgLuna.naturalHeight;
+  const x=o.getContext('2d');x.drawImage(imgLuna,0,0);pixLuna={w:o.width,h:o.height,d:x.getImageData(0,0,o.width,o.height).data}}
+ const ctx=tela.getContext('2d'),im=ctx.createImageData(L,L),px=im.data,h=L/2,rl=0.36*L,sp=sotto?0.5:1;
+ const ro=c.rot*K,as=c.asse*K,i=f.i*K,sx=-Math.sin(ro)*Math.sin(i),sy=Math.cos(ro)*Math.sin(i),sz=Math.cos(i);
+ const Nx=-Math.sin(as),Ny=Math.cos(as),Ex=Math.cos(as),Ey=Math.sin(as);
+ for(let py=0;py<L;py++)for(let qx=0;qx<L;qx++){
+  const X=qx+.5-h,Y=h-py-.5,r=Math.hypot(X,Y),ac=Math.min(1,h-r);if(ac<=0)continue; // fuori dal cerchio di cielo
+  let R=11,G=19,B=38;const am=Math.min(1,Math.max(0,rl-r+.5));
+  if(am>0){
+   const x=X/rl,y=Y/rl,z=Math.sqrt(Math.max(0,1-x*x-y*y));
+   const la=Math.asin(Math.max(-1,Math.min(1,x*Nx+y*Ny)))/K,lo=Math.atan2(x*Ex+y*Ey,z)/K;
+   let a=158,b=158,e=158;
+   if(pixLuna){const u=Math.min(pixLuna.w-1,Math.floor((lo+180)/360*pixLuna.w)),v=Math.min(pixLuna.h-1,Math.floor((90-la)/180*pixLuna.h)),k=(v*pixLuna.w+u)*4;
+    a=pixLuna.d[k];b=pixLuna.d[k+1];e=pixLuna.d[k+2]}
+   const t=Math.min(1,Math.max(0,(x*sx+y*sy+z*sz+.02)/.06)),luce=(.07+.93*t*t*(3-2*t))*sp;
+   R+=(a*luce-R)*am;G+=(b*luce-G)*am;B+=(e*luce-B)*am;
+  }
+  const o=(py*L+qx)*4;px[o]=R;px[o+1]=G;px[o+2]=B;px[o+3]=255*ac;
+ }
+ ctx.putImageData(im,0,0);
+}
+function pannelloLuna(l,f,c){
+ const sotto=c.alt<0,nf=nomeFase(f.el),pc=Math.round(100*f.k),tela=$('#lunadisco');
+ disegnaDisco(tela,f,c,sotto);
+ tela.setAttribute('aria-label','La Luna vista da '+puntoLuna.nome+': '+nf.toLocaleLowerCase('it')+', illuminata al '+pc+'%'+(sotto?', ora sotto l\'orizzonte':''));
+ const box=$('#lunatesto'),testo=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;box.appendChild(e)};
+ box.textContent='';
+ testo('strong','Vista da: '+puntoLuna.nome);
+ testo('small',gradi(puntoLuna.lat,'N','S')+', '+gradi(puntoLuna.lng,'E','O'));
+ testo('span',nf+', illuminata al '+pc+'%');
+ const a=Math.round(c.alt);
+ testo('span',sotto?'Ora è sotto l\'orizzonte ('+(a<0?'−':'')+Math.abs(a)+'°)':'Alta '+a+'° sull\'orizzonte, verso '+direzione(c.az));
+ // pulsanti della lunazione che contiene il momento scelto, rifatti solo quando cambia la lunazione
+ const lz=lunazione(T);
+ if(!lzLuna||Math.abs(lz.t[0]-lzLuna.t[0])>6e4){
+  lzLuna=lz;const fb=$('#fasi');fb.textContent='';
+  lz.t.forEach((t,k)=>{const b=document.createElement('button'),x=document.createElement('span'),y=document.createElement('small'),d=new Date(t);
+   b.type='button';b.dataset.t=String(t);b.title=FASI[k]+': '+fLungo.format(d);x.textContent=FASI[k];y.textContent=fBreve.format(d);b.append(x,y);fb.appendChild(b)});
+ }
+ const dl=$('#lunadati');dl.textContent='';
+ const riga=(k,v)=>{const t=document.createElement('dt');t.textContent=k;const x=document.createElement('dd');x.textContent=v;dl.append(t,x)};
+ const z=P.length?trova(l.lng,l.lat):null;
+ riga('Età',dec1(Math.max(0,(T-lz.t[0])/864e5))+' giorni dalla Luna nuova');
+ riga('Luna allo zenit',gradi(l.lat,'N','S')+', '+gradi(l.lng,'E','O')+(z?' ('+z.properties.n+')':''));
+ riga('Distanza',fmt.format(Math.round(l.dist))+' km');
 }
 
 const dec1=n=>n.toFixed(1).replace('.',','),dec2=n=>n.toFixed(2).replace('.',',');
@@ -809,6 +883,7 @@ function tipo(p){
 function scegli(lon,lat,vola,ff){
  const f=ff||trova(lon,lat);
  sel=f||null;ridisegna();evidenzia();
+ puntoLuna={lat,lng:lon,nome:f?f.properties.n:'mare aperto'};aggiornaLuna(astro(T)); // il riquadro della Luna guarda da qui
  const s=$('#scheda');s.innerHTML='';
  const h=document.createElement('h2');
  if(!f){h.textContent='Mare aperto';s.appendChild(h);
@@ -856,6 +931,9 @@ $('#giorno').addEventListener('input',e=>{const d=new Date(T);vivo=false;T=new D
 $('#ora').addEventListener('input',e=>{const d=new Date(T);vivo=false;T=new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,+e.target.value).getTime();aggiornaSole()});
 $('#stagioni').addEventListener('click',e=>{const b=e.target.closest('button');if(b){vivo=false;T=+b.dataset.t;aggiornaSole()}});
 $('#vsole').addEventListener('click',()=>{const s=astro(T);vola_(s.lat,s.lng,Math.max(alt,2))});
+// Luna: i pulsanti portano all'istante della fase; dalla Luna si vede la Terra con la fase opposta
+$('#fasi').addEventListener('click',e=>{const b=e.target.closest('button');if(b){vivo=false;T=+b.dataset.t;aggiornaSole()}});
+$('#vluna').addEventListener('click',()=>{const l=luna(T);vola_(l.lat,l.lng,Math.max(alt,1.5))});
 // di lato: dall'equatore, perpendicolarmente al piano dei due assi, dalla parte del Sole
 $('#vlato').addEventListener('click',()=>{const s=astro(T),a=giro(s.lngEcl+90),b=giro(s.lngEcl-90);vola_(0,Math.cos((s.lng-a)*K)>=Math.cos((s.lng-b)*K)?a:b,Math.max(alt,2.9))});
 const oraAttuale=()=>{if(vivo){T=Date.now();aggiornaSole()}};
