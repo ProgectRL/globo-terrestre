@@ -27,6 +27,7 @@ Per provarlo in locale, apri la cartella con un qualunque server statico (per es
 | `manifest.webmanifest` | nome e icone per chi salva il sito sulla schermata Home di un telefono Android |
 | `img/icona-*.png` | icone: 180 px per iPhone, 192 e 512 px per Android (anche nella versione ritagliabile a cerchio), 32 px per la scheda del browser |
 | `strumenti/prepara-icone.py` | script che ridisegna le icone dalla carta fisica (non serve al sito) |
+| `strumenti/prova-astronomia.js` | prove dei calcoli di Sole e Luna, da lanciare con `node strumenti/prova-astronomia.js` dopo averli toccati (non serve al sito) |
 
 Le librerie sono nel repository, non caricate da CDN, così il sito non smette di funzionare se un servizio esterno cambia.
 
