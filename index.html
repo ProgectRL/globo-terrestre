@@ -179,6 +179,13 @@ details a{color:var(--acc)}
    </details>
   </section>
 
+  <section aria-labelledby="t-luna">
+   <h3 id="t-luna">Luna</h3>
+   <div class="voci">
+    <label><input type="checkbox" id="lunaorbita" checked>Luna e orbita</label>
+   </div>
+  </section>
+
   <section class="legenda" id="legenda">
    <h3>Altitudini (valori indicativi)</h3>
    <div class="barra"></div>
@@ -197,6 +204,7 @@ details a{color:var(--acc)}
    <p>Carta fisica: altitudini e fondali da <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">ETOPO1</a> della NOAA (dominio pubblico), a passo di 2 primi, con ombreggiatura calcolata; ghiacciai, piattaforme glaciali, laghi e linea di costa da Natural Earth. Sugli schermi grandi l'immagine è di 8192×4096 pixel, circa 5 km per pixel all'equatore. Le fasce di colore sono indicative.</p>
    <p>Mari, regioni fisiche, vette, passi e depressioni: Natural Earth, con i nomi italiani dove esistono.</p>
    <p>Posizione del Sole: formule approssimate dell'<em>Astronomical Almanac</em>, precise a circa un centesimo di grado, calcolate dall'orologio del dispositivo. Il confine tra giorno e notte è quello geometrico, senza la rifrazione dell'atmosfera; i limiti del Sole di mezzanotte e della notte polare sono quindi indicativi, di circa un grado.</p>
+   <p>Carta della Luna: <a href="https://svs.gsfc.nasa.gov/4720">CGI Moon Kit</a> del NASA Scientific Visualization Studio, dalle immagini del Lunar Reconnaissance Orbiter.</p>
    <p>3D: <a href="https://github.com/vasturiano/globe.gl">globe.gl</a> (three.js), d3-geo, topojson.</p>
   </details>
  </aside>
@@ -340,7 +348,7 @@ function aggancia(){
   if('shininess' in m)om.shininess=m.shininess;
   conLuce(om,1);
   STRATO=new gm.constructor(gm.geometry,om);STRATO.scale.setScalar(1.0002);STRATO.renderOrder=1;STRATO.raycast=()=>{};gm.add(STRATO);rilievo();
-  costruisciLinee(ret);preparaSole(ret.parent);aggiornaSole();componi();aggiornaEtichette();$('#attesa').remove();
+  costruisciLinee(ret);preparaSole(ret.parent);preparaLuna(ret.parent);aggiornaSole();componi();aggiornaEtichette();$('#attesa').remove();
  }else setTimeout(aggancia,120);
 }
 // rilievo 3D: sfuma sotto quota 0,31, perché da vicino ogni pixel della mappa delle altitudini diventa un gradino;
@@ -472,6 +480,7 @@ const liscio=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3
 
 let T=Date.now(),vivo=true,SOLE=null,LUCE=null,LUCE0=null,D=null,annoStag=null,vista='';
 const sole={notte:true,assi:true};
+let DL=null,imgLuna=null;const lunaOn={on:true};
 
 // giorno e notte: il colore di globo, strato e linee si scurisce sul lato in ombra, con una fascia di crepuscolo
 // (da 12° sotto l'orizzonte a 4° sopra) e una tinta calda vicino al terminatore. forza 1 per la carta, meno per le linee
@@ -550,6 +559,60 @@ function aggiornaSole(){
   D.ver++;
  }
  pannello(s);
+ aggiornaLuna(s);
+}
+
+// Luna: sfera con la carta lunare, illuminata dal Sole; orbita tratteggiata e nodi. Distanza e dimensioni simboliche,
+// come per il Sole: l'orbita sta fra il bordo del piano dell'eclittica (1,45) e il Sole (1,95), così alla Luna nuova
+// la Luna passa fra la Terra e il Sole senza coprirlo. La fase vista dalla Terra resta giusta a qualunque distanza,
+// perché la luce del Sole arriva parallela
+const R_ORB=1.7,R_LUNA=0.11,INCL=5.145,ARGENTO='#cfd6e4';
+function preparaLuna(dove){
+ const {G,A,Mesh,MP,ML,LS,Grp,V}=T3,RG=globo.getGlobeRadius();
+ // sfera con le coordinate della carta, nella convenzione di vett: lat 0, lng 0 su +z, nord su +y
+ const sfera=(r,n)=>{const pos=[],uv=[],idx=[],m=2*n+1;
+  for(let i=0;i<=n;i++){const la=90-180*i/n;for(let j=0;j<=2*n;j++){const lo=-180+180*j/n,p=vett(la,lo);pos.push(r*p.x,r*p.y,r*p.z);uv.push((lo+180)/360,(la+90)/180)}}
+  for(let i=0;i<n;i++)for(let j=0;j<2*n;j++){const a=i*m+j,b=a+m;idx.push(a,b,a+1,a+1,b,b+1)}
+  const g=new G();g.setAttribute('position',new A(new Float32Array(pos),3));g.setAttribute('uv',new A(new Float32Array(uv),2));g.setIndex(idx);g.computeVertexNormals();return g};
+ const metti=o=>{o.renderOrder=4;o.raycast=()=>{};dove.add(o);return o};
+ // la luce viene dalla direzione del Sole e non dalle luci della scena, così resta giusta anche con «Giorno e notte»
+ // spento; il lato in ombra resta appena visibile, come con la luce cinerea
+ const mat=new MP({color:0,specular:0,shininess:0,emissive:'#9aa0a8',transparent:true});
+ mat.onBeforeCompile=sh=>{
+  sh.uniforms.uSole=SOLE.dir;
+  sh.vertexShader='varying vec3 vNorL;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n\tvNorL=normalize(mat3(modelMatrix)*objectNormal);');
+  sh.fragmentShader='varying vec3 vNorL;\nuniform vec3 uSole;\n'+sh.fragmentShader.replace('#include <tonemapping_fragment>',
+   '{float d=dot(normalize(vNorL),uSole);gl_FragColor.rgb*=mix(.07,1.,smoothstep(-.02,.05,d)*(.55+.45*max(d,0.)));}\n\t#include <tonemapping_fragment>');
+ };
+ mat.customProgramCacheKey=()=>'luna1';
+ const lu=metti(new Mesh(sfera(R_LUNA*RG,32),mat));
+ const img=new Image();
+ img.onload=()=>{imgLuna=img;const t=new T3.Tx(img),m=globo.globeMaterial();t.colorSpace=m.map.colorSpace;t.anisotropy=m.map.anisotropy;t.needsUpdate=true;
+  mat.emissive.set('#ffffff');mat.emissiveMap=t;mat.needsUpdate=true;aggiornaLuna(astro(T))};
+ img.src='img/luna.jpg'; // se non arriva, la Luna resta grigia
+ // orbita: cerchio tratteggiato nel piano xz, orientato a ogni aggiornamento sul polo dell'orbita; nodi come due perle
+ const mo=new ML({color:ARGENTO,transparent:true,opacity:.7,depthWrite:false});mo.userData.op=.7;
+ const pos=[],n=240,r=R_ORB*RG;
+ for(let i=0;i<n;i+=2){const a=2*Math.PI*i/n,b=2*Math.PI*(i+1)/n;pos.push(r*Math.cos(a),0,r*Math.sin(a),r*Math.cos(b),0,r*Math.sin(b))}
+ const g=new G();g.setAttribute('position',new A(new Float32Array(pos),3));
+ const orb=metti(new Grp()),ls=new LS(g,mo);ls.renderOrder=4;ls.raycast=()=>{};orb.add(ls);
+ const mn=new MP({color:0,specular:0,shininess:0,emissive:ARGENTO,transparent:true,opacity:.9,depthWrite:false});mn.userData.op=.9;
+ const gn=sfera(2.2,8),nodi=[metti(new Mesh(gn,mn)),metti(new Mesh(gn,mn))];
+ DL={luna:lu,mat,orbita:orb,nodi,mo:[mo,mn],M:new V(0,0,1)};
+}
+function aggiornaLuna(s){
+ const l=luna(T);
+ if(DL){
+  const {V,M4}=T3,r=R_ORB*globo.getGlobeRadius(),M=vett(l.lat,l.lng);
+  DL.M.copy(M);DL.luna.position.copy(M).multiplyScalar(r);
+  // la faccia visibile guarda la Terra (rotazione sincrona), il nord lunare verso il polo dell'eclittica
+  const z=M.clone().negate(),y=vett(90-s.eps,s.lngEcl);y.addScaledVector(z,-y.dot(z)).normalize();
+  DL.luna.quaternion.setFromRotationMatrix(new M4().makeBasis(y.clone().cross(z),y,z));
+  const p=eclEq(l.om-90,90-INCL,s.eps),nd=eclEq(l.om,0,s.eps);
+  DL.orbita.quaternion.setFromUnitVectors(new V(0,1,0),vett(p.dec,giro(p.ra-s.gmst)));
+  const N=vett(nd.dec,giro(nd.ra-s.gmst)).multiplyScalar(r);DL.nodi[0].position.copy(N);DL.nodi[1].position.copy(N).negate();
+  if(D)D.ver++;
+ }
 }
 
 const dec1=n=>n.toFixed(1).replace('.',','),dec2=n=>n.toFixed(2).replace('.',',');
@@ -591,12 +654,20 @@ function ciclo(){
  requestAnimationFrame(ciclo);
  if(!D)return;
  const cam=globo.camera(),p=cam.position,w=stage.clientWidth,h=stage.clientHeight;
- const k=p.x.toFixed(1)+','+p.y.toFixed(1)+','+p.z.toFixed(1)+'|'+D.ver+'|'+sole.assi+'|'+w+'x'+h;
+ const k=p.x.toFixed(1)+','+p.y.toFixed(1)+','+p.z.toFixed(1)+'|'+D.ver+'|'+sole.assi+'|'+lunaOn.on+'|'+w+'x'+h;
  if(k===vista)return;vista=k;
  const RG=D.RG,dist=p.length(),f=sole.assi?liscio(1.4,2.1,dist/RG):0;
  const fs=1-liscio(Math.cos(34*K),Math.cos(16*K),p.dot(SOLE.dir.value)/dist);
  D.asse.visible=D.ecl.visible=D.arco.visible=f>0;
  for(const m of D.mats)m.opacity=m.userData.op*f*(m.userData.sole?fs:1);
+ // Luna e orbita sfumano prima degli assi, perché l'orbita circonda la camera quando ci si avvicina; la Luna si
+ // attenua anche quando sta fra la camera e il globo, come il Sole
+ if(DL){
+  const fL=lunaOn.on?liscio(1.9,2.4,dist/RG):0,fM=1-liscio(Math.cos(34*K),Math.cos(16*K),p.dot(DL.M.clone().transformDirection(D.dove.matrixWorld))/dist);
+  DL.mat.opacity=fL*fM;DL.luna.visible=fL*fM>0.01;
+  for(const m of DL.mo)m.opacity=m.userData.op*fL;
+  DL.orbita.visible=DL.nodi[0].visible=DL.nodi[1].visible=fL>0;
+ }
  for(const x of D.et){
   let ok=f>0.3;
   if(ok){
@@ -618,7 +689,7 @@ let T3=null;
 function classi(ret,gm,m){
  let G=ret.geometry.constructor;while(G&&!Object.prototype.hasOwnProperty.call(G.prototype,'setAttribute'))G=Object.getPrototypeOf(G);
  T3={G,A:ret.geometry.attributes.position.constructor,ML:ret.material.constructor,LS:ret.constructor,
-  Mesh:gm.constructor,MP:m.constructor,V:gm.position.constructor,M4:gm.matrix.constructor,Grp:ret.parent.constructor};
+  Mesh:gm.constructor,MP:m.constructor,V:gm.position.constructor,M4:gm.matrix.constructor,Grp:ret.parent.constructor,Tx:m.map.constructor};
 }
 function costruisciLinee(ret){
  const {G,A,ML:M,LS:S}=T3,dove=ret.parent;
@@ -779,6 +850,7 @@ $('#cerca').addEventListener('keydown',e=>{if(e.key==='Enter')vaiA(e.target.valu
 // Sole e stagioni: in tempo reale finché non si sceglie un altro momento; «Adesso» torna all'ora attuale
 $('#notte').addEventListener('change',e=>{sole.notte=e.target.checked;if(SOLE)SOLE.on.value=sole.notte?1:0;aggiornaSole()});
 $('#assi').addEventListener('change',e=>{sole.assi=e.target.checked;vista=''});
+$('#lunaorbita').addEventListener('change',e=>{lunaOn.on=e.target.checked;vista=''});
 $('#adesso').addEventListener('click',()=>{vivo=true;T=Date.now();aggiornaSole()});
 $('#giorno').addEventListener('input',e=>{const d=new Date(T);vivo=false;T=new Date(d.getFullYear(),0,1+ +e.target.value,d.getHours(),d.getMinutes()).getTime();aggiornaSole()});
 $('#ora').addEventListener('input',e=>{const d=new Date(T);vivo=false;T=new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,+e.target.value).getTime();aggiornaSole()});

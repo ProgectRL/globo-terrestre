@@ -18,6 +18,7 @@ Per provarlo in locale, apri la cartella con un qualunque server statico (per es
 | `index.html` | pagina, stile e logica |
 | `img/fisica-8k.jpg`, `img/fisica.jpg` | carta fisica 8192×4096 per gli schermi grandi e 4096×2048 per telefoni e schede grafiche modeste (fasce altimetriche, ombreggiatura, ghiacciai, fondali) |
 | `img/rilievo-4k.png`, `img/rilievo.png` | mappa delle altitudini usata per il rilievo 3D, 4096×2048 e 2048×1024 |
+| `img/luna.jpg` | carta della Luna 1024×512 (CGI Moon Kit del NASA Scientific Visualization Studio, immagini del Lunar Reconnaissance Orbiter) |
 | `data/paesi.json` | Stati e territori (TopoJSON, scala 1:10 milioni) con nome italiano, popolazione, status |
 | `data/idrografia.json` | fiumi e laghi (TopoJSON, scala 1:10 milioni), con il livello di zoom da cui compaiono |
 | `data/etichette.json` | mari, oceani, catene montuose, regioni, vette, capitali; città, fiumi e laghi con nome |
@@ -84,4 +85,5 @@ Poi aggiorna la versione citata in *Fonti e note* dentro `index.html`.
 - **Natural Earth**: confini, nomi, capitali, idrografia, nomi geografici. Dominio pubblico. Confini *de facto*.
 - **NOAA**: ETOPO1, altitudini e fondali della carta fisica e del rilievo 3D. Dominio pubblico.
 - **Natural Earth**, anche per la carta fisica: linea di costa, laghi, ghiacciai e piattaforme glaciali antartiche.
+- **NASA Scientific Visualization Studio**: carta della Luna dal [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), con le immagini del Lunar Reconnaissance Orbiter. Riusabile citando la fonte.
 - **globe.gl / three.js** (MIT), **d3-geo / d3-array / topojson-client** (ISC).
