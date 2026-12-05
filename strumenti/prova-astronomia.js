@@ -9,9 +9,9 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const a = src.indexOf('// ==== astronomia'), b = src.indexOf('// ==== fine astronomia');
 if (a < 0 || b < a) { console.error('Sezione astronomica non trovata in index.html'); process.exit(1); }
 const nomi = ['K', 'giro', 'astro', 'istante', 'DT', 'eclEq', 'angoloPosizione', 'luna', 'faseLuna', 'cieloLuna',
-  'istanteFase', 'lunazione', 'nomeFase', 'direzione'];
+  'istanteFase', 'lunazione', 'nomeFase', 'direzione', 'alPercento'];
 const A = new Function(src.slice(a, b) + '\nreturn {' + nomi.map(n => n + ': typeof ' + n + " === 'undefined' ? undefined : " + n).join(', ') + '};')();
-const { K, astro, DT, eclEq, luna, faseLuna, cieloLuna, istanteFase, lunazione, nomeFase, direzione } = A;
+const { K, astro, DT, eclEq, luna, faseLuna, cieloLuna, istanteFase, lunazione, nomeFase, direzione, alPercento } = A;
 
 let errori = 0;
 function prova(nome, f) {
@@ -72,6 +72,10 @@ prova('nomeFase', () => { const n = { 0: 'Luna nuova', 5.9: 'Luna nuova', 6.1: '
   for (const e in n) assert.equal(nomeFase(+e), n[e]); });
 prova('direzione', () => { const d = { 0: 'nord', 44: 'nord-est', 135: 'sud-est', 180: 'sud', 225: 'sud-ovest', 270: 'ovest', 337.6: 'nord' };
   for (const z in d) assert.equal(direzione(+z), d[z]); });
+// articolo davanti alla percentuale: «all'» davanti a vocale (uno, otto, undici, ottanta…), «allo» davanti a zero
+prova('alPercento', () => { const p = { 0: 'allo 0%', 1: "all'1%", 2: 'al 2%', 8: "all'8%", 11: "all'11%", 12: 'al 12%', 18: 'al 18%',
+  80: "all'80%", 85: "all'85%", 89: "all'89%", 90: 'al 90%', 100: 'al 100%' };
+  for (const n in p) assert.equal(alPercento(+n), p[n]); });
 
 console.log(errori ? '\n' + errori + ' prove fallite' : '\nTutte le prove sono passate');
 process.exit(errori ? 1 : 0);

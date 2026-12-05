@@ -491,6 +491,8 @@ function nomeFase(el){
  return e<90?'Falce crescente':e<180?'Gibbosa crescente':e<270?'Gibbosa calante':'Falce calante';
 }
 const direzione=az=>['nord','nord-est','est','sud-est','sud','sud-ovest','ovest','nord-ovest'][Math.round(norm(az)/45)%8];
+// «al 12%», ma «all'85%» davanti a vocale (uno, otto, undici, ottanta…) e «allo 0%»
+const alPercento=n=>(n===0?'allo ':n===1||n===8||n===11||n>=80&&n<90?'all\'':'al ')+n+'%';
 // ==== fine astronomia ====
 // stesso sistema di coordinate di globo.getCoords e delle linee vettoriali
 const vett=(lat,lng)=>{const f=(90-lat)*K,t=(90-lng)*K,s=Math.sin(f);return new T3.V(s*Math.cos(t),Math.cos(f),s*Math.sin(t))};
@@ -666,12 +668,12 @@ function disegnaDisco(tela,f,c,sotto){
 function pannelloLuna(l,f,c){
  const sotto=c.alt<0,nf=nomeFase(f.el),pc=Math.round(100*f.k),tela=$('#lunadisco');
  disegnaDisco(tela,f,c,sotto);
- tela.setAttribute('aria-label','La Luna vista da '+puntoLuna.nome+': '+nf.toLocaleLowerCase('it')+', illuminata al '+pc+'%'+(sotto?', ora sotto l\'orizzonte':''));
+ tela.setAttribute('aria-label','La Luna vista da '+puntoLuna.nome+': '+nf.toLocaleLowerCase('it')+', illuminata '+alPercento(pc)+(sotto?', ora sotto l\'orizzonte':''));
  const box=$('#lunatesto'),testo=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;box.appendChild(e)};
  box.textContent='';
  testo('strong','Vista da: '+puntoLuna.nome);
  testo('small',gradi(puntoLuna.lat,'N','S')+', '+gradi(puntoLuna.lng,'E','O'));
- testo('span',nf+', illuminata al '+pc+'%');
+ testo('span',nf+', illuminata '+alPercento(pc));
  const a=Math.round(c.alt);
  testo('span',sotto?'Ora è sotto l\'orizzonte ('+(a<0?'−':'')+Math.abs(a)+'°)':'Alta '+a+'° sull\'orizzonte, verso '+direzione(c.az));
  // pulsanti della lunazione che contiene il momento scelto, rifatti solo quando cambia la lunazione
