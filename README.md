@@ -24,6 +24,9 @@ Per provarlo in locale, apri la cartella con un qualunque server statico (per es
 | `vendor/` | librerie incluse localmente: globe.gl (three.js), d3-geo, d3-array, topojson-client |
 | `strumenti/prepara-dati.js` | script che rigenera i dati da Natural Earth (non serve al sito) |
 | `strumenti/prepara-fisica.py` | script che rigenera carta fisica e rilievo da ETOPO1 e Natural Earth (non serve al sito) |
+| `manifest.webmanifest` | nome e icone per chi salva il sito sulla schermata Home di un telefono Android |
+| `img/icona-*.png` | icone: 180 px per iPhone, 192 e 512 px per Android (anche nella versione ritagliabile a cerchio), 32 px per la scheda del browser |
+| `strumenti/prepara-icone.py` | script che ridisegna le icone dalla carta fisica (non serve al sito) |
 
 Le librerie sono nel repository, non caricate da CDN, così il sito non smette di funzionare se un servizio esterno cambia.
 
@@ -34,6 +37,10 @@ Confini, coste, fiumi e rive dei laghi sono disegnati come linee vettoriali sopr
 Il globo è illuminato dal Sole nella sua posizione reale, ricalcolata ogni 15 secondi dall'orologio del dispositivo: il lato in ombra si scurisce, con una fascia di crepuscolo e una tinta calda vicino al confine tra giorno e notte. La posizione viene dalle formule approssimate dell'*Astronomical Almanac* (errore di circa un centesimo di grado), scritte direttamente in `index.html`, senza servizi esterni.
 
 Intorno al globo si vedono l'asse di rotazione terrestre con il piano dell'equatore, l'asse e il piano dell'eclittica (l'orbita della Terra), l'angolo di circa 23,4° tra i due assi e il raggio del Sole che cade sul punto in cui il Sole è allo zenit. Questi elementi sfumano quando ci si avvicina al globo. Nel pannello si può scegliere un altro giorno e un'altra ora, saltare agli equinozi e ai solstizi dell'anno, e guardare il globo dalla parte del Sole oppure di lato, con i due assi affiancati.
+
+### Sulla schermata Home del telefono
+
+Su iPhone (Safari: Condividi → Aggiungi alla schermata Home) e su Android (Chrome: menu → Aggiungi a schermata Home) il sito si salva con il nome «Globo» e un'icona propria: il globo con la carta fisica, il lato in ombra e l'asse dorato inclinato di 23,4°, su fondo blu notte. Aperto dall'icona, occupa tutto lo schermo senza la barra del browser. Le icone si ridisegnano con `python strumenti/prepara-icone.py` (servono numpy e Pillow), per esempio dopo aver cambiato la carta fisica.
 
 La carta fisica è la texture fissa del globo; la carta politica, i laghi, il reticolato e lo Stato scelto stanno su uno strato trasparente appena sopra. Per questo la fusione fisica/politica ridisegna solo lo strato, non l'immagine grande. La pagina sceglie l'immagine da 8192×4096 solo se la scheda grafica la supporta, lo schermo è grande e il dispositivo ha almeno 4 GB di memoria.
 
