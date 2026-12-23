@@ -224,8 +224,8 @@ details a{color:var(--acc)}
   <details>
    <summary>Fonti e note</summary>
    <p>Confini, coste, Stati, capitali, città, fiumi, laghi e nomi geografici: <a href="https://www.naturalearthdata.com/">Natural Earth</a> 5.2 (dominio pubblico), scala 1:10 milioni. I confini sono quelli <em>de facto</em> di Natural Earth e possono non coincidere con posizioni ufficiali di singoli Stati.</p>
-   <p>I nomi delle città che non sono capitali sono nella forma usata da Natural Earth, spesso inglese; per le città italiane si usa il nome italiano.</p>
-   <p>Popolazione: stima Natural Earth, con l'anno indicato nella scheda. Capitali degli Stati sovrani: controllate con <a href="https://www.wikidata.org/">Wikidata</a> a dicembre 2026. Superficie calcolata dal contorno semplificato, quindi approssimata.</p>
+   <p>Città: nome italiano, dove esiste, da Natural Earth e <a href="https://www.wikidata.org/">Wikidata</a>, con alcune correzioni a mano; altrimenti quello locale o la traslitterazione. Si possono cercare anche con il nome inglese.</p>
+   <p>Popolazione: stima Natural Earth, con l'anno indicato nella scheda. Capitali di Stati e territori: controllate con <a href="https://www.wikidata.org/">Wikidata</a> a dicembre 2026. Superficie calcolata dal contorno semplificato, quindi approssimata.</p>
    <p>Carta fisica: altitudini e fondali da <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">ETOPO1</a> della NOAA (dominio pubblico), a passo di 2 primi, con ombreggiatura calcolata; ghiacciai, piattaforme glaciali, laghi e linea di costa da Natural Earth. Sugli schermi grandi l'immagine è di 8192×4096 pixel, circa 5 km per pixel all'equatore. Le fasce di colore sono indicative.</p>
    <p>Mari, regioni fisiche, vette, passi e depressioni: Natural Earth, con i nomi italiani dove esistono.</p>
    <p>Posizione del Sole: formule approssimate dell'<em>Astronomical Almanac</em>, precise a circa un centesimo di grado, calcolate dall'orologio del dispositivo. Il confine tra giorno e notte è quello geometrico, senza la rifrazione dell'atmosfera; i limiti del Sole di mezzanotte e della notte polare sono quindi indicativi, di circa un grado.</p>
@@ -914,14 +914,6 @@ function statoVicino(lon,lat){
  for(const d of[0,.05,.15,.3])for(let k=0;k<8;k++){const f=trova(lon+d*Math.cos(k*Math.PI/4)/Math.cos(lat*K),lat+d*Math.sin(k*Math.PI/4));if(f)return f;if(!d)break}
 }
 const gradi=(v,pos,neg)=>Math.abs(v).toFixed(1).replace('.',',')+'° '+(v>=0?pos:neg);
-function tipo(p){
- if(p.fc==='Unrecognized')return'Entità non riconosciuta a livello internazionale';
- if(p.ty==='Dependency'){const s=P.find(f=>f.properties.en===p.sov||f.properties.sov===p.sov&&f.properties.ty!=='Dependency');return'Territorio dipendente'+(s&&s.properties.n!==p.n?' ('+s.properties.n+')':'')}
- if(p.ty==='Disputed')return'Territorio conteso';
- if(p.ty==='Indeterminate')return'Status internazionale indeterminato';
- if(p.ty==='Lease')return'Territorio in concessione';
- return'Stato sovrano';
-}
 // sul telefono la scheda è in cima al pannello: se si è più in basso la si riporta in vista, ma non quando si sta guardando
 // il riquadro della Luna, perché lì il tocco serve a cambiare il punto da cui la si vede
 function mostraScheda(){
@@ -942,7 +934,7 @@ function scegli(lon,lat,vola,ff,luogo){
  const p=f.properties;h.textContent=p.n;s.appendChild(h);
  const dl=document.createElement('dl');
  const riga=(k,v)=>{if(v==null||v==='')return;const t=document.createElement('dt');t.textContent=k;const d=document.createElement('dd');d.textContent=v;dl.append(t,d)};
- riga('Status',tipo(p));
+ riga('Status',testoStatus(p,P.map(f=>f.properties)));
  riga('Capitale',testoCapitale(CAP[p.a3]||[]));
  riga('Continente',CONT[p.cont]||p.cont);
  riga('Regione',SUB[p.sub]||p.sub);
@@ -950,7 +942,7 @@ function scegli(lon,lat,vola,ff,luogo){
  riga('Superficie','≈ '+fmt.format(Math.round(d3.geoArea(f)*R*R/100)*100)+' km²');
  riga('Punto scelto',(luogo?luogo+', ':'')+gradi(lat,'N','S')+', '+gradi(lon,'E','O'));
  s.appendChild(dl);
- if(p.ty==='Disputed'||p.ty==='Indeterminate'||p.fc==='Unrecognized'){const a=document.createElement('p');a.className='avviso';a.textContent='Lo status di questo territorio è conteso: confini e dati seguono la rappresentazione de facto di Natural Earth.';s.appendChild(a)}
+ if(statusConteso(p)){const a=document.createElement('p');a.className='avviso';a.textContent='Lo status di questo territorio è conteso: confini e dati seguono la rappresentazione de facto di Natural Earth.';s.appendChild(a)}
  if(vola)vola_(p.ly,p.lx,Math.min(alt,1.3));
 }
 
@@ -960,31 +952,53 @@ function vola_(lat,lng,a){
  globo.pointOfView({lat,lng,altitude:a},ms);setTimeout(()=>{pov=globo.pointOfView();alt=pov.altitude;aggiornaEtichette();programma()},ms+60);
 }
 
-// ==== ricerca: solo confronto di nomi, provata da strumenti/prova-ricerca.js ====
+// ==== ricerca e testi della scheda: niente DOM, provati da strumenti/prova-ricerca.js ====
 // i nomi si confrontano senza maiuscole, accenti e segni: «Costa d’Avorio», con l'apostrofo dell'iPhone, vale «Costa d'Avorio»
 const LETTERE={'ø':'o','ł':'l','đ':'d','ð':'d','þ':'th','ß':'ss','æ':'ae','œ':'oe','ı':'i'};
 const parole=t=>t.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[øłđðþßæœı]/g,c=>LETTERE[c]).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const unite=t=>parole(t).replace(/ /g,'');
 const ALIAS={olanda:'NLD',inghilterra:'GBR',granbretagna:'GBR'};
-// Stati dal più popoloso, poi capitali e città dalla più importante: a parità di corrispondenza vince il primo
+// Stati dal più popoloso, poi capitali e città dalla più importante: a parità di corrispondenza vince il primo.
+// Le capitali dei territori (quelle con z) valgono come città: «Plymouth» è quella inglese, non quella di Montserrat. a: altri nomi, inglesi o locali
 function indiceLuoghi(stati,capitali,citta){
- const v=(tipo,n,lon,lat,x)=>Object.assign({tipo,n,lon,lat,s:parole(n),u:unite(n)},x);
- return[...stati.map((p,i)=>v('stato',p.n,p.lx,p.ly,{i,a3:p.a3,pop:p.pop||0,alt:[unite(p.en),unite(p.iso)]})).sort((a,b)=>b.pop-a.pop),
-  ...capitali.map(c=>v('capitale',c.n,c.lon,c.lat,{a3:c.a3,z:c.s})).sort((a,b)=>a.z-b.z),
-  ...citta.map(c=>v('citta',c.n,c.lon,c.lat,{z:c.z})).sort((a,b)=>a.z-b.z)];
+ const v=(tipo,n,lon,lat,x)=>Object.assign({tipo,n,lon,lat,s:parole(n),u:unite(n)},x),alt=c=>(c.a||[]).map(unite);
+ const cap=c=>v('capitale',c.n,c.lon,c.lat,{a3:c.a3,z:c.z??c.s,terr:c.z!==undefined,alt:alt(c)}),perZ=(a,b)=>a.z-b.z;
+ return[...stati.map((p,i)=>v('stato',p.n,p.lx,p.ly,{i,a3:p.a3,pop:p.pop||0,alt:[unite(p.en)],iso:unite(p.iso)})).sort((a,b)=>b.pop-a.pop),
+  ...capitali.filter(c=>c.z===undefined).map(cap).sort(perZ),
+  ...[...capitali.filter(c=>c.z!==undefined).map(cap),...citta.map(c=>v('citta',c.n,c.lon,c.lat,{z:c.z,alt:alt(c)}))].sort(perZ)];
 }
-// nome intero; sigla, nome inglese o nome comune; inizio del nome; inizio di una parola del nome (solo Stati).
-// altri: gli Stati e le capitali che corrispondono ugualmente, quando non si è scritto un nome intero
+// vince il primo criterio che trova qualcosa; altri: gli Stati e le capitali che corrispondono ugualmente, quando non si è scritto il nome italiano intero
 function cercaLuogo(testo,luoghi){
- const u=unite(testo),s=' '+parole(testo);if(!u)return null;
- const esatto=luoghi.find(x=>x.u===u);if(esatto)return{e:esatto,altri:[]};
- const stato=x=>x.tipo==='stato',inizia=x=>x.u.startsWith(u),dentro=x=>stato(x)&&(' '+x.s).includes(s);
- const e=luoghi.find(x=>stato(x)&&(x.alt.includes(u)||ALIAS[u]===x.a3))||luoghi.find(x=>stato(x)&&inizia(x))||luoghi.find(dentro)||luoghi.find(inizia);
- if(!e)return null;
- return{e,altri:[...new Set(luoghi.filter(x=>x!==e&&x.tipo!=='citta'&&(inizia(x)||dentro(x))).map(x=>x.n))].slice(0,3)};
+ const s=parole(testo),u=unite(testo);if(!u)return null;
+ const stato=x=>x.tipo==='stato',sede=x=>stato(x)||x.tipo==='capitale'&&!x.terr,altro=x=>x.alt.includes(u);
+ const interi=[
+  x=>sede(x)&&x.s===s,                    // Stato o sua capitale
+  x=>stato(x)&&(altro(x)||ALIAS[u]===x.a3), // nome inglese o comune dello Stato, poi della capitale
+  x=>sede(x)&&altro(x),
+  x=>x.s===s||altro(x),                   // città, con il nome italiano, inglese o locale: la più importante
+  x=>x.u===u,                             // spazi dimenticati
+  x=>stato(x)&&x.iso===u];
+ const inizia=x=>x.u.startsWith(u),dentro=x=>stato(x)&&(' '+x.s).includes(' '+s);
+ const parziali=[x=>stato(x)&&inizia(x),dentro,inizia]; // inizio del nome, o di una parola del nome (solo Stati)
+ let e=null;for(const f of[...interi,...parziali])if(e=luoghi.find(f))break;
+ return e?{e,altri:e.u===u?[]:[...new Set(luoghi.filter(x=>x!==e&&x.tipo!=='citta'&&(inizia(x)||dentro(x))).map(x=>x.n))].slice(0,3)}:null;
 }
 // capitale nella scheda; r: ruolo della città, dove le sedi sono più d'una
 const testoCapitale=v=>v.map(c=>c.n+(c.r?' ('+c.r+')':'')).join(', ')||'—';
+// status nella scheda, dal tipo di Natural Earth (ty, fc). Due sue stranezze: la Norvegia risulta «Unrecognized»,
+// e i territori autonomi sono «Country» come gli Stati, ma con un altro Stato sovrano (sov); le Fær Øer sono autonome come la Groenlandia
+const nonRiconosciuto=p=>p.fc==='Unrecognized'&&p.a3!=='NOR';
+function testoStatus(p,stati){
+ const s=stati.find(x=>x.en===p.sov)||stati.find(x=>x.sov===p.sov&&x.ty!=='Dependency'),di=s&&s!==p?' ('+s.n+')':'';
+ if(p.ty==='Country'&&p.en!==p.sov||p.a3==='FRO')return'Territorio autonomo'+di;
+ if(p.ty==='Dependency')return'Territorio dipendente'+di;
+ if(p.ty==='Lease')return'Territorio in concessione';
+ if(nonRiconosciuto(p))return'Entità non riconosciuta a livello internazionale';
+ if(p.ty==='Disputed')return'Territorio conteso';
+ if(p.ty==='Indeterminate')return'Status internazionale indeterminato';
+ return'Stato sovrano';
+}
+const statusConteso=p=>p.ty==='Disputed'||p.ty==='Indeterminate'||nonRiconosciuto(p)&&p.ty==='Sovereign country'||p.a3==='USG';
 // ==== fine ricerca ====
 
 // comandi
@@ -1002,7 +1016,7 @@ function vaiA(nome){
  if(!P.length)return;
  LUOGHI=LUOGHI||indiceLuoghi(P.map(f=>f.properties),E.capitali,E.citta);
  const q=nome.trim(),r=cercaLuogo(q,LUOGHI),es=$('#esito');
- es.textContent=!q?'':!r?'Nessuno Stato o città trovato per «'+q+'». Le città sono solo le principali, spesso con il nome inglese.':r.altri.length?'Anche: '+r.altri.join(', '):'';
+ es.textContent=!q?'':!r?'Nessuno Stato o città trovato per «'+q+'». Ci sono solo le città principali.':r.altri.length?'Anche: '+r.altri.join(', '):'';
  if(!r)return;
  if(stretto.matches)$('#cerca').blur(); // sul telefono la tastiera copre il globo
  const x=r.e;

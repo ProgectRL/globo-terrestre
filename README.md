@@ -28,6 +28,7 @@ Per provarlo in locale, apri la cartella con un qualunque server statico (per es
 | `manifest.webmanifest` | nome e icone per chi salva il sito sulla schermata Home di un telefono Android |
 | `img/icona-*.png` | icone: 180 px per iPhone, 192 e 512 px per Android (anche nella versione ritagliabile a cerchio), 32 px per la scheda del browser |
 | `strumenti/prepara-icone.py` | script che ridisegna le icone dalla carta fisica (non serve al sito) |
+| `strumenti/prepara-citta.js` | script che prepara i nomi delle città e le capitali dei territori, con le correzioni a mano (non serve al sito) |
 | `strumenti/prova-ricerca.js` | prove della ricerca di Stati e città e delle capitali, da lanciare con `node strumenti/prova-ricerca.js` dopo aver toccato la ricerca o `data/etichette.json` (non serve al sito) |
 | `strumenti/prova-astronomia.js` | prove dei calcoli di Sole e Luna, da lanciare con `node strumenti/prova-astronomia.js` dopo averli toccati (non serve al sito) |
 
@@ -62,7 +63,6 @@ I dati vengono da Natural Earth 5.2, scala 1:10 milioni. Quando esce una nuova v
 - `ne_10m_admin_0_countries.geojson`
 - `ne_10m_rivers_lake_centerlines.geojson` e `ne_10m_rivers_europe.geojson`
 - `ne_10m_lakes.geojson` e `ne_10m_lakes_europe.geojson`
-- `ne_10m_populated_places_simple.geojson`
 - `ne_10m_geography_marine_polys.geojson`, `ne_10m_geography_regions_polys.geojson`, `ne_10m_geography_regions_points.geojson` e `ne_10m_geography_regions_elevation_points.geojson`
 
 Poi, con [mapshaper](https://github.com/mbloch/mapshaper) installato (`npm i -g mapshaper`):
@@ -71,7 +71,18 @@ Poi, con [mapshaper](https://github.com/mbloch/mapshaper) installato (`npm i -g 
 node strumenti/prepara-dati.js <cartella con i file scaricati>
 ```
 
-Lo script riscrive `data/paesi.json` e `data/idrografia.json` e aggiorna in `data/etichette.json` città, fiumi, laghi, mari, regioni e vette; le capitali restano come sono, perché alcune in Natural Earth sono superate: quelle degli Stati sovrani sono state confrontate con Wikidata il 23 dicembre 2026 e corrette a mano (campo `r`: ruolo della città, dove le sedi sono più d'una). Mari, regioni e vette già presenti conservano la loro posizione. I nomi italiani dei grandi fiumi extraeuropei, che Natural Earth non fornisce, sono in una tabella dentro lo script.
+Lo script riscrive `data/paesi.json` e `data/idrografia.json` e aggiorna in `data/etichette.json` fiumi, laghi, mari, regioni e vette. Mari, regioni e vette già presenti conservano la loro posizione. I nomi italiani dei grandi fiumi extraeuropei, che Natural Earth non fornisce, sono in una tabella dentro lo script.
+
+### Città e capitali
+
+Serve un solo file, `ne_10m_populated_places.geojson` (19 MB, dalla stessa cartella di Natural Earth; non la versione `_simple`, che non ha i nomi italiani):
+
+```
+node strumenti/prepara-citta.js <ne_10m_populated_places.geojson>
+node strumenti/prova-ricerca.js
+```
+
+Lo script riscrive in `data/etichette.json` le città e le capitali dei territori. I nomi italiani di Natural Earth vengono da Wikidata e non sono sempre buoni: le eccezioni, riviste a mano, sono nelle tabelle in cima allo script. Le capitali degli Stati sovrani restano come sono, perché alcune in Natural Earth sono superate: sono state confrontate con Wikidata il 23 dicembre 2026 e corrette a mano. Nei dati, `r` è il ruolo della città dove le sedi sono più d'una, `a` gli altri nomi con cui la si può cercare, `z` il livello di zoom da cui compare.
 
 ### Carta fisica
 

@@ -5,7 +5,7 @@
 // Serve mapshaper: `npm i -g mapshaper`, oppure la variabile MAPSHAPER con il percorso di bin/mapshaper.
 // File richiesti (https://github.com/nvkelso/natural-earth-vector/tree/master/geojson):
 //   ne_10m_admin_0_countries, ne_10m_rivers_lake_centerlines, ne_10m_rivers_europe,
-//   ne_10m_lakes, ne_10m_lakes_europe, ne_10m_populated_places_simple,
+//   ne_10m_lakes, ne_10m_lakes_europe,
 //   ne_10m_geography_marine_polys, ne_10m_geography_regions_polys, ne_10m_geography_regions_points,
 //   ne_10m_geography_regions_elevation_points
 'use strict';
@@ -57,10 +57,6 @@ const FIUMI_IT = {
   'Tiber': 'Tevere', 'Yenisey': 'Enisej', 'Heilong Jiang': 'Amur', 'Lancang': 'Mekong', 'Ayeyarwady': 'Irrawaddy',
   'Ertis': 'Irtyš', 'Ertix': 'Irtyš', 'Irtysh': 'Irtyš', 'Syr Darya': 'Syr Darya', 'Amu Darya': 'Amu Darya',
 };
-// città italiane: Natural Earth usa la forma inglese, il nome locale è quello italiano
-const CITTA_IT = { 'Naples': 'Napoli', 'Milan': 'Milano', 'Genoa': 'Genova', 'Venice': 'Venezia', 'Florence': 'Firenze', 'Turin': 'Torino', 'Padua': 'Padova', 'Syracuse': 'Siracusa', 'Leghorn': 'Livorno', 'Mantua': 'Mantova' };
-// per Natural Earth sono ancora capitali; quelle attuali sono in data/etichette.json, corrette a mano (vedi README)
-const EX_CAPITALI = new Set(['Dar es Salaam', 'Bujumbura', 'Malabo']);
 const LAGHI_IT = { 'Grande Orsi': 'Grande Lago degli Orsi', 'Grande Schiavi': 'Grande Lago degli Schiavi', 'Trasimeno': 'Lago Trasimeno', 'Costanza': 'Lago di Costanza' };
 const PAROLA_LAGO = /^(lago|laghi|lac|lake|loch|lough|mar |bacino|invaso)|\b(lake|lac|nuur|hu|köl|kul|göl|gölü|ozero|järvi|jarvi|sjön|vatn|see|meer)$/i;
 function nomeLago(p) {
@@ -107,16 +103,9 @@ const laghiTutti = [...lm, ...leOk];
 const laghi = laghiTutti.map(f => feat(f.geometry, { z: r1(f.properties.min_zoom) }));
 mapshaper(['-i', salva('fiumi.geojson', fiumi), salva('laghi.geojson', laghi), 'combine-files', '-simplify', 'weighted', '35%', 'keep-shapes', '-o', path.join(DATA, 'idrografia.json'), 'format=topojson', 'quantization=100000', 'target=*']);
 
-// ---------- nomi di città, fiumi e laghi ----------
+// ---------- nomi di fiumi e laghi ----------
+// le città e le capitali dei territori le prepara prepara-citta.js
 const et = JSON.parse(fs.readFileSync(path.join(DATA, 'etichette.json'), 'utf8'));
-
-const vicinoCapitale = (lon, lat) => et.capitali.some(c => Math.abs(c.lon - lon) < 0.15 && Math.abs(c.lat - lat) < 0.15);
-et.citta = carica('ne_10m_populated_places_simple.geojson')
-  .filter(f => (!/Admin-0 capital|Station/i.test(f.properties.featurecla) || EX_CAPITALI.has(f.properties.name)) && f.properties.min_zoom <= 7)
-  .map(f => { const p = f.properties, [lon, lat] = f.geometry.coordinates; return { n: ((p.adm0_a3 === 'ITA' && CITTA_IT[p.name]) || p.name).replace(/\s+/g, ' '), z: r1(p.min_zoom), pop: p.pop_max, lon: r2(lon), lat: r2(lat) } })
-  .filter(c => !vicinoCapitale(c.lon, c.lat))
-  .sort((a, b) => a.z - b.z || b.pop - a.pop)
-  .map(({ pop, ...c }) => c);
 
 const gruppi = new Map();
 const aggiungi = (chiave, n, z, g) => { if (!n) return; const k = chiave + '|' + n; const x = gruppi.get(k) || { n, z, g: [] }; x.z = Math.min(x.z, z); x.g.push(g); gruppi.set(k, x) };
@@ -174,5 +163,5 @@ et.vette = unisci(et.vette, carica('ne_10m_geography_regions_elevation_points.ge
   .sort((a, b) => a.z - b.z || b.e - a.e);
 
 fs.writeFileSync(path.join(DATA, 'etichette.json'), JSON.stringify(et));
-console.log(`nomi: ${et.citta.length} città, ${et.fiumi.length} fiumi, ${et.laghi.length} laghi, ${et.mari.length} mari, ${et.regioni.length} regioni, ${et.vette.length} vette`);
+console.log(`nomi: ${et.fiumi.length} fiumi, ${et.laghi.length} laghi, ${et.mari.length} mari, ${et.regioni.length} regioni, ${et.vette.length} vette`);
 fs.rmSync(TMP, { recursive: true, force: true });
