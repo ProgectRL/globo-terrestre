@@ -23,7 +23,7 @@
    IDEA: il globo da studio con il suo cartiglio a lato
    PICTURE: il globo 3D stesso, grande, nel cielo notturno
    COLOUR and TYPE: blu notte, carta d'atlante; Alegreya e Alegreya Sans
-   LAYOUT: globo a tutta area, cartiglio a destra; sotto 760px cartiglio sotto il globo */
+   LAYOUT: globo a tutta area, cartiglio a destra; sotto 760px cartiglio sotto il globo, che resta fermo mentre il cartiglio scorre */
 :root{color-scheme:dark;--bg:#0b1326;--panel:#f4efe2;--ink:#1d2433;--soft:#5b6272;--line:#d8cfb8;--acc:#1f5fa8}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -53,6 +53,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:44px}
 .scheda dt{color:var(--soft)}
 .scheda dd{margin:0;font-variant-numeric:tabular-nums}
 .nota{font-size:14px;color:var(--soft);margin:6px 0 0}
+.nota:empty{display:none}
 .avviso{font-size:14px;color:#7a3b00;margin:8px 0 0}
 .legenda .barra{height:12px;border-radius:3px;background:linear-gradient(90deg,#78a66a 0%,#96ba76 25%,#c4d08c 38.6%,#e2d898 50%,#debe7e 57.1%,#c89860 66.1%,#aa764e 75%,#926854 82.6%,#f0eeec 100%)} /* stesse tappe di strumenti/prepara-fisica.py */
 .legenda .tacche{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);white-space:nowrap}
@@ -103,10 +104,16 @@ details a{color:var(--acc)}
 #etsole{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #etsole span{position:absolute;left:0;top:0;font:700 14px/1 "Alegreya Sans",sans-serif;color:#f6e3a8;text-shadow:0 0 3px #0b1326,0 0 3px #0b1326,0 0 7px #0b1326;white-space:nowrap}
 @media(max-width:760px){
- body{overflow:auto}
- .app{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto}
- .pannello{border-left:0;border-top:1px solid #0003}
+ .app{grid-template-columns:minmax(0,1fr) minmax(0,300px)}
+ .pannello{display:flex;flex-direction:column;overscroll-behavior:contain}
+ .pannello>*{flex-shrink:0}
+ .scheda{order:-1;margin:0 0 20px} /* subito sotto il globo: chi tocca uno Stato la vede senza scorrere */
  h1{font-size:28px}
+}
+/* telefono in verticale: il globo resta sempre in vista, così si vede l'effetto di ogni comando */
+@media(max-width:760px) and (orientation:portrait){
+ .app{grid-template-columns:minmax(0,1fr);grid-template-rows:46% minmax(0,1fr)}
+ .pannello{border-left:0;border-top:1px solid #0003}
 }
 @media(max-width:600px){.et{font-size:11px}.et.stato{font-size:11px}.et.stato.g{font-size:13px}.et.mare,.et.reg{font-size:12px}.et.mare.oc{font-size:14px;letter-spacing:.06em}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
@@ -124,9 +131,10 @@ details a{color:var(--acc)}
   <h1>Globo terrestre</h1>
   <p class="sotto">Carta fisica e politica. Trascina per ruotare, scorri per ingrandire, tocca uno Stato.</p>
 
-  <label for="cerca" class="nota" style="display:block;margin-bottom:4px">Cerca uno Stato</label>
-  <input type="search" id="cerca" list="elenco" placeholder="Es. Italia, Giappone, Perù" autocomplete="off">
+  <label for="cerca" class="nota" style="display:block;margin-bottom:4px">Cerca uno Stato o una città</label>
+  <input type="search" id="cerca" list="elenco" placeholder="Es. Italia, Perù, Tokyo" autocomplete="off" aria-describedby="esito">
   <datalist id="elenco"></datalist>
+  <p class="nota" id="esito" role="status"></p>
 
   <h3>Carta</h3>
   <div class="mix"><span>Fisica</span><input type="range" id="mix" min="0" max="100" value="0" aria-label="Fusione tra carta fisica e politica"><span>Politica</span></div>
@@ -156,7 +164,7 @@ details a{color:var(--acc)}
 
   <section class="scheda" id="scheda" aria-live="polite">
    <h2>Nessuno Stato scelto</h2>
-   <p class="nota">Tocca uno Stato sul globo, o cercalo qui sopra, per vederne la scheda.</p>
+   <p class="nota">Tocca uno Stato sul globo, o cercalo per nome, per vederne la scheda.</p>
   </section>
 
   <section aria-labelledby="t-sole">
@@ -217,11 +225,11 @@ details a{color:var(--acc)}
    <summary>Fonti e note</summary>
    <p>Confini, coste, Stati, capitali, città, fiumi, laghi e nomi geografici: <a href="https://www.naturalearthdata.com/">Natural Earth</a> 5.2 (dominio pubblico), scala 1:10 milioni. I confini sono quelli <em>de facto</em> di Natural Earth e possono non coincidere con posizioni ufficiali di singoli Stati.</p>
    <p>I nomi delle città che non sono capitali sono nella forma usata da Natural Earth, spesso inglese; per le città italiane si usa il nome italiano.</p>
-   <p>Popolazione: stima Natural Earth, con l'anno indicato nella scheda. Superficie calcolata dal contorno semplificato, quindi approssimata.</p>
+   <p>Popolazione: stima Natural Earth, con l'anno indicato nella scheda. Capitali degli Stati sovrani: controllate con <a href="https://www.wikidata.org/">Wikidata</a> a dicembre 2026. Superficie calcolata dal contorno semplificato, quindi approssimata.</p>
    <p>Carta fisica: altitudini e fondali da <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">ETOPO1</a> della NOAA (dominio pubblico), a passo di 2 primi, con ombreggiatura calcolata; ghiacciai, piattaforme glaciali, laghi e linea di costa da Natural Earth. Sugli schermi grandi l'immagine è di 8192×4096 pixel, circa 5 km per pixel all'equatore. Le fasce di colore sono indicative.</p>
    <p>Mari, regioni fisiche, vette, passi e depressioni: Natural Earth, con i nomi italiani dove esistono.</p>
    <p>Posizione del Sole: formule approssimate dell'<em>Astronomical Almanac</em>, precise a circa un centesimo di grado, calcolate dall'orologio del dispositivo. Il confine tra giorno e notte è quello geometrico, senza la rifrazione dell'atmosfera; i limiti del Sole di mezzanotte e della notte polare sono quindi indicativi, di circa un grado.</p>
-   <p>Posizione della Luna: serie di Jean Meeus, <em>Astronomical Algorithms</em> (2ª ed., cap. 47), con un errore di circa 10″; fase e lembo illuminato dal cap. 48, angolo parallattico dal cap. 14. Gli istanti delle fasi coincidono con quelli pubblicati entro un minuto circa. Il riquadro mostra sempre la stessa faccia, senza la librazione (la piccola oscillazione che lascia vedere un poco oltre i bordi), e l'altezza sull'orizzonte non tiene conto della rifrazione. Sul globo distanza e dimensioni della Luna sono simboliche.</p>
+   <p>Posizione della Luna: serie di Jean Meeus, <em>Astronomical Algorithms</em> (2ª ed., cap. 47), con un errore di circa 10″; fase e lembo illuminato dal cap. 48, angolo parallattico dal cap. 14. Gli istanti delle fasi coincidono con quelli pubblicati entro due minuti. Il riquadro mostra sempre la stessa faccia, senza la librazione (la piccola oscillazione che lascia vedere un poco oltre i bordi), e l'altezza sull'orizzonte non tiene conto della rifrazione. Sul globo distanza e dimensioni della Luna sono simboliche.</p>
    <p>Carta della Luna: <a href="https://svs.gsfc.nasa.gov/4720">CGI Moon Kit</a> del NASA Scientific Visualization Studio, dalle immagini del Lunar Reconnaissance Orbiter.</p>
    <p>3D: <a href="https://github.com/vasturiano/globe.gl">globe.gl</a> (three.js), d3-geo, topojson.</p>
   </details>
@@ -283,13 +291,22 @@ const globo=new Globe($('#globo'),{animateIn:false})
  .backgroundColor('rgba(0,0,0,0)')
  .showAtmosphere(true).atmosphereColor('#9cc8ff').atmosphereAltitude(0.17)
  .htmlLat('lat').htmlLng('lon').htmlAltitude(0.003).htmlElement(d=>d.el).htmlTransitionDuration(0)
- .onGlobeClick(({lat,lng})=>scegli(lng,lat,false))
  .onZoom(p=>{pov=p;alt=p.altitude;rilievo();aggiornaEtichette();programma()});
 // carta fisica a 8192×4096 dove la scheda grafica e la memoria la reggono (circa 170 MB sulla GPU); altrimenti 4096×2048
 // (in una scheda aperta in background lo schermo può risultare 0×0: allora conta la finestra, e se manca anche quella si assume grande)
 const GRANDE=(()=>{try{const lato=Math.min(screen.width,screen.height)||Math.min(innerWidth,innerHeight);return globo.renderer().capabilities.maxTextureSize>=8192&&(!lato||lato>=700)&&(navigator.deviceMemory||8)>=4}catch(e){return false}})();
 globo.globeImageUrl(GRANDE?'img/fisica-8k.jpg':'img/fisica.jpg').bumpImageUrl(GRANDE?'img/rilievo-4k.png':'img/rilievo.png');
 globo.pointOfView(pov);
+// tocco sul globo. onGlobeClick di globe.gl usa il punto trovato dall'ultimo controllo, fatto al più ogni 50 ms: con un tocco
+// rapido poteva mancare o essere quello del tocco precedente. Qui il punto si calcola quando il dito si alza
+{let giu=null;const g=$('#globo');
+ g.addEventListener('pointerdown',e=>{giu=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY}:null}); // un secondo dito annulla: è uno zoom
+ g.addEventListener('pointermove',e=>{if(giu&&Math.hypot(e.clientX-giu.x,e.clientY-giu.y)>6)giu=null}); // è un trascinamento
+ g.addEventListener('pointercancel',()=>{giu=null});
+ g.addEventListener('pointerup',e=>{
+  if(!giu||!P.length)return;giu=null;
+  const q=g.getBoundingClientRect(),c=globo.toGlobeCoords(e.clientX-q.left,e.clientY-q.top);if(c)scegli(c.lng,c.lat,false);
+ });}
 const ctr=globo.controls();ctr.minDistance=GRANDE?106:108;ctr.maxDistance=650;ctr.autoRotateSpeed=0.35;ctr.zoomSpeed=0.8;
 
 new ResizeObserver(()=>{const s=$('#stage');globo.width(s.clientWidth).height(s.clientHeight)}).observe($('#stage'));
@@ -301,22 +318,37 @@ Promise.all([carica('data/paesi.json'),carica('data/idrografia.json'),carica('da
  P.forEach(f=>f.bb=riquadro(f.geometry));
  RETE.confini=topojson.mesh(tp,ob,(a,b)=>a!==b);
  RETE.coste=topojson.mesh(tp,ob,(a,b)=>a===b);
- et.capitali.forEach(c=>{if(!CAP[c.a3]||c.s<CAP[c.a3].s)CAP[c.a3]=c});
+ et.capitali.forEach(c=>(CAP[c.a3]=CAP[c.a3]||[]).push(c));
  const idro=Object.keys(ti.objects).flatMap(k=>topojson.feature(ti,ti.objects[k]).features.map(rewind)).filter(f=>f.geometry);
  RETE.fiumi=idro.filter(f=>f.geometry.type.includes('Line'));
  RETE.laghi=idro.filter(f=>f.geometry.type.includes('Polygon'));
  preparaStrati();
  preparaEtichette();
  const el=$('#elenco');
- el.innerHTML='';P.map(f=>f.properties.n).sort((a,b)=>a.localeCompare(b,'it')).forEach(n=>{const o=document.createElement('option');o.value=n;el.appendChild(o)});
+ el.innerHTML='';[...new Set([...P.map(f=>f.properties.n),...et.capitali.map(c=>c.n)])].sort((a,b)=>a.localeCompare(b,'it')).forEach(n=>{const o=document.createElement('option');o.value=n;el.appendChild(o)});
  aggancia();
 }).catch(e=>{console.error(e);$('#attesa').textContent=location.protocol==='file:'
  ?'Aperto con un doppio clic il globo non può caricare i dati: il browser lo impedisce per sicurezza. Pubblicalo su GitHub Pages o aprilo con un server locale (vedi README).'
  :'Impossibile caricare i dati del globo ('+e.message+').'});
 
 let L={};
-// La carta fisica è la texture fissa del globo. Tutto il resto (politica, laghi, reticolato, Stato scelto) sta in uno
-// strato trasparente 4096×2048 appena sopra: cambiando la fusione si ricarica solo questo, non l'immagine grande.
+// La carta fisica è la texture fissa del globo. Laghi, reticolato e Stato scelto stanno in uno strato trasparente
+// 4096×2048 appena sopra. La carta politica è un'altra texture dello stesso strato, fusa dallo shader: spostando il
+// cursore cambia solo un numero (ridisegnare e ricaricare la tela costava un quarto di secondo a ogni passo).
+const POL={uPol:{value:null},uMix:{value:0}};
+function fondi(){
+ POL.uMix.value=mix/100;
+ if(mix>0&&tex&&!POL.uPol.value){const t=new T3.Tx(L.pol);t.colorSpace=tex.colorSpace;t.anisotropy=tex.anisotropy;t.needsUpdate=true;POL.uPol.value=t} // solo se serve: occupa memoria
+}
+function conPolitica(mt){
+ const luce=mt.onBeforeCompile;
+ mt.onBeforeCompile=sh=>{
+  luce(sh);Object.assign(sh.uniforms,POL);
+  sh.fragmentShader='uniform sampler2D uPol;\nuniform float uMix;\n'+sh.fragmentShader.replace('#include <map_fragment>',
+   '{vec4 s=texture2D(map,vMapUv),p=texture2D(uPol,vMapUv);float q=uMix*(1.-s.a),a=s.a+q;diffuseColor*=vec4((s.rgb*s.a+p.rgb*q)/max(a,1e-4),a);}');
+ };
+ mt.customProgramCacheKey=()=>'strato1';mt.needsUpdate=true;return mt;
+}
 function preparaStrati(){
  // politico
  L.pol=layer();let c=L.pol.getContext('2d'),pth=d3.geoPath(proj,c);
@@ -337,8 +369,7 @@ function preparaStrati(){
 
 function componi(){
  if(!tex)return;
- cx.globalAlpha=1;cx.clearRect(0,0,W,H);
- if(mix>0){cx.globalAlpha=mix/100;cx.drawImage(L.pol,0,0);cx.globalAlpha=1}
+ cx.clearRect(0,0,W,H);
  if(on.idro)cx.drawImage(L.idro,0,0);
  if(on.grid)cx.drawImage(L.grid,0,0);
  // Stato scelto: velatura chiara nella texture, contorno netto come linea vettoriale (evidenzia)
@@ -364,7 +395,7 @@ function aggancia(){
   // vicino al bordo del globo compariva a chiazze la carta fisica (z-fighting)
   const om=new m.constructor({map:tex,bumpMap:m.bumpMap,bumpScale:m.bumpScale,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
   if('shininess' in m)om.shininess=m.shininess;
-  conLuce(om,1);
+  conPolitica(conLuce(om,1));fondi();
   STRATO=new gm.constructor(gm.geometry,om);STRATO.scale.setScalar(1.0002);STRATO.renderOrder=1;STRATO.raycast=()=>{};gm.add(STRATO);rilievo();
   costruisciLinee(ret);preparaSole(ret.parent);preparaLuna(ret.parent);aggiornaSole();componi();aggiornaEtichette();$('#attesa').remove();
  }else setTimeout(aggancia,120);
@@ -593,7 +624,8 @@ function preparaLuna(dove){
  const sfera=(r,n)=>{const pos=[],uv=[],idx=[],m=2*n+1;
   for(let i=0;i<=n;i++){const la=90-180*i/n;for(let j=0;j<=2*n;j++){const lo=-180+180*j/n,p=vett(la,lo);pos.push(r*p.x,r*p.y,r*p.z);uv.push((lo+180)/360,(la+90)/180)}}
   for(let i=0;i<n;i++)for(let j=0;j<2*n;j++){const a=i*m+j,b=a+m;idx.push(a,b,a+1,a+1,b,b+1)}
-  const g=new G();g.setAttribute('position',new A(new Float32Array(pos),3));g.setAttribute('uv',new A(new Float32Array(uv),2));g.setIndex(idx);g.computeVertexNormals();return g};
+  const g=new G();g.setAttribute('position',new A(new Float32Array(pos),3));g.setAttribute('uv',new A(new Float32Array(uv),2));g.setIndex(idx);
+  g.setAttribute('normal',new A(new Float32Array(pos.map(x=>x/r)),3));return g}; // normali esatte: calcolate dai triangoli lasciano una cucitura a ±180°
  const metti=o=>{o.renderOrder=4;o.raycast=()=>{};dove.add(o);return o};
  // la luce viene dalla direzione del Sole e non dalle luci della scena, così resta giusta anche con «Giorno e notte»
  // spento; il lato in ombra resta appena visibile, come con la luce cinerea
@@ -644,8 +676,9 @@ const FASI=['Luna nuova','Primo quarto','Luna piena','Ultimo quarto'];
 // lembo illuminato, a un angolo i (angolo di fase) dalla direzione di chi guarda; l'est lunare è a destra del nord
 function disegnaDisco(tela,f,c,sotto){
  const L=Math.round(140*Math.min(2,devicePixelRatio||1));if(tela.width!==L)tela.width=tela.height=L;
- if(imgLuna&&!pixLuna){const o=document.createElement('canvas');o.width=imgLuna.naturalWidth;o.height=imgLuna.naturalHeight;
-  const x=o.getContext('2d');x.drawImage(imgLuna,0,0);pixLuna={w:o.width,h:o.height,d:x.getImageData(0,0,o.width,o.height).data}}
+ // la carta si riduce prima alla scala del disco: presa pixel per pixel dall'originale risultava granulosa
+ if(imgLuna&&(!pixLuna||pixLuna.L!==L)){const o=document.createElement('canvas');o.width=Math.round(2*Math.PI*.36*L);o.height=o.width>>1;
+  const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(imgLuna,0,0,o.width,o.height);pixLuna={L,w:o.width,h:o.height,d:x.getImageData(0,0,o.width,o.height).data}}
  const ctx=tela.getContext('2d'),im=ctx.createImageData(L,L),px=im.data,h=L/2,rl=0.36*L,sp=sotto?0.5:1;
  const ro=c.rot*K,as=c.asse*K,i=f.i*K,sx=-Math.sin(ro)*Math.sin(i),sy=Math.cos(ro)*Math.sin(i),sz=Math.cos(i);
  const Nx=-Math.sin(as),Ny=Math.cos(as),Ex=Math.cos(as),Ey=Math.sin(as);
@@ -730,8 +763,9 @@ function ciclo(){
  requestAnimationFrame(ciclo);
  if(!D)return;
  const cam=globo.camera(),p=cam.position,w=stage.clientWidth,h=stage.clientHeight;
- const k=p.x.toFixed(1)+','+p.y.toFixed(1)+','+p.z.toFixed(1)+'|'+D.ver+'|'+sole.assi+'|'+lunaOn.on+'|'+w+'x'+h;
+ const k=p.x.toFixed(1)+','+p.y.toFixed(1)+','+p.z.toFixed(1)+'|'+D.ver+'|'+sole.assi+'|'+lunaOn.on+'|'+w+'x'+h+'|'+cam.aspect;
  if(k===vista)return;vista=k;
+ programma(); // anche i nomi: globe.gl adegua la camera un momento dopo il cambio di dimensione, e fino ad allora i conti sono sbagliati
  const RG=D.RG,dist=p.length(),f=sole.assi?liscio(1.4,2.1,dist/RG):0;
  const fs=1-liscio(Math.cos(34*K),Math.cos(16*K),p.dot(SOLE.dir.value)/dist);
  D.asse.visible=D.ecl.visible=D.arco.visible=f>0;
@@ -812,10 +846,10 @@ function crea(cls,testo,extra){const d=document.createElement('div');d.className
 function punto(cls,testo,extra){const d=document.createElement('div');d.className='et pt '+cls;const i=document.createElement('i');const t=document.createElement('span');t.textContent=testo;
  if(extra){const s=document.createElement('small');s.textContent=extra;t.appendChild(s)}d.append(i,t);return d}
 const maiusc=t=>t.charAt(0).toLocaleUpperCase('it')+t.slice(1);
-let ET={};
+let ET={},meta=null; // meta: etichetta della città cercata, che ha la precedenza sulle altre
 function preparaEtichette(){
  ET.stati=P.map(f=>{const p=f.properties;return{lat:p.ly,lon:p.lx,lr:p.lr||9,ml:p.ml||0,el:crea('stato'+((p.lr||9)<=2?' g':''),p.n)}}).sort((a,b)=>a.lr-b.lr);
- ET.cap=Object.values(CAP).sort((a,b)=>a.s-b.s).map(c=>({lat:c.lat,lon:c.lon,s:c.s,pt:1,el:punto('cap',c.n)}));
+ ET.cap=E.capitali.slice().sort((a,b)=>a.s-b.s).map(c=>({lat:c.lat,lon:c.lon,s:c.s,pt:1,el:punto('cap',c.n)}));
  // i nomi sono migliaia: l'elemento si crea solo quando il nome deve comparire (mk).
  // z è il livello di zoom da cui Natural Earth lo mostra; l'ordine dà la precedenza quando i nomi si sovrappongono
  const perZ=(a,b)=>a.z-b.z;
@@ -833,10 +867,11 @@ function aggiornaEtichette(){
  const lrMax=a>2.1?2:a>1.5?3:a>1.0?4:a>0.6?6:10;
  // i nomi di dettaglio si scelgono solo nella parte di globo visibile: la scelta si rifà quando la vista si sposta
  const hor=Math.acos(1/(1+a))*180/Math.PI,q=Math.max(2,hor/3),dett=a<1.9;
- const k=[lrMax,a<1.5,a<1.9,a<1.1,a<1.4,Object.values(on).join(),dett?[Math.round(z*4),Math.round(pov.lat/q),Math.round(pov.lng/q)].join():''].join('|');
+ const k=[lrMax,a<1.5,a<1.9,a<1.1,a<1.4,Object.values(on).join(),meta?meta.lon+','+meta.lat:'',dett?[Math.round(z*4),Math.round(pov.lat/q),Math.round(pov.lng/q)].join():''].join('|');
  if(k===tier)return;tier=k;
  const cen=[pov.lng,pov.lat],lim=(hor+q*1.5)*Math.PI/180,vede=x=>d3.geoDistance(cen,[x.lon,x.lat])<lim;
  const v=[];
+ if(meta&&a<1.5)v.push(meta);
  if(on.mari)ET.mari.forEach(x=>{if(x.t==='ocean')v.push(x)});
  // i micro-Stati (Vaticano, Monaco, Jersey…) cedono il posto alle capitali vicine, come Roma
  const statoOk=x=>x.lr<=lrMax&&x.ml<=z+1.5;
@@ -849,6 +884,7 @@ function aggiornaEtichette(){
  if(on.acque&&a<1.5){ET.laghi.forEach(x=>{if(x.z<=z+0.5&&vede(x))v.push(x)});ET.fiumi.forEach(x=>{if(x.z<=z+0.5&&vede(x))v.push(x)})}
  // le vette di Natural Earth hanno min_zoom prudenti: compaiono un po' prima
  if(on.vette&&a<1.4)ET.vette.forEach(x=>{if(x.z<=z+2.5&&vede(x))v.push(x)});
+ const unici=new Set(v);v.length=0;v.push(...unici);
  v.forEach(x=>{if(!x.el)x.el=x.mk?x.mk():x.pt?punto(x.c,x.n):crea(x.c,x.n);x.el.style.visibility='hidden'});
  VIS=v;globo.htmlElementsData(v);programma();setTimeout(programma,60);
 }
@@ -873,6 +909,10 @@ function sfoltisci(){
 // prima il riquadro (veloce), poi il contorno: con i dati 1:10m il contorno da solo è lento
 const nelRiquadro=(f,lon,lat)=>{if(!f.bb)return false;const[[w,s],[e,n]]=f.bb;return lat>=s-.01&&lat<=n+.01&&lon>=w-.01&&lon<=e+.01};
 function trova(lon,lat){return P.find(f=>nelRiquadro(f,lon,lat)&&d3.geoContains(f,[lon,lat]))}
+// le città sulla costa possono cadere appena in mare, perché i contorni sono semplificati: si guarda anche lì intorno
+function statoVicino(lon,lat){
+ for(const d of[0,.05,.15,.3])for(let k=0;k<8;k++){const f=trova(lon+d*Math.cos(k*Math.PI/4)/Math.cos(lat*K),lat+d*Math.sin(k*Math.PI/4));if(f)return f;if(!d)break}
+}
 const gradi=(v,pos,neg)=>Math.abs(v).toFixed(1).replace('.',',')+'° '+(v>=0?pos:neg);
 function tipo(p){
  if(p.fc==='Unrecognized')return'Entità non riconosciuta a livello internazionale';
@@ -882,11 +922,20 @@ function tipo(p){
  if(p.ty==='Lease')return'Territorio in concessione';
  return'Stato sovrano';
 }
-function scegli(lon,lat,vola,ff){
+// sul telefono la scheda è in cima al pannello: se si è più in basso la si riporta in vista, ma non quando si sta guardando
+// il riquadro della Luna, perché lì il tocco serve a cambiare il punto da cui la si vede
+function mostraScheda(){
+ if(!stretto.matches)return;
+ const p=$('.pannello').getBoundingClientRect(),l=$('#lunadisco').getBoundingClientRect();
+ if(Math.min(l.bottom,p.bottom)-Math.max(l.top,p.top)<l.height/2)$('.pannello').scrollTo({top:0,behavior:fermo?'auto':'smooth'});
+}
+// luogo: nome della città, quando si arriva dalla ricerca
+function scegli(lon,lat,vola,ff,luogo){
  const f=ff||trova(lon,lat);
  sel=f||null;ridisegna();evidenzia();
- puntoLuna={lat,lng:lon,nome:f?f.properties.n:'mare aperto'};aggiornaLuna(astro(T)); // il riquadro della Luna guarda da qui
- const s=$('#scheda');s.innerHTML='';
+ meta=luogo?[...ET.cap,...ET.citta].find(x=>x.lon===lon&&x.lat===lat)||null:null;
+ puntoLuna={lat,lng:lon,nome:luogo||(f?f.properties.n:'mare aperto')};aggiornaLuna(astro(T)); // il riquadro della Luna guarda da qui
+ const s=$('#scheda');s.innerHTML='';mostraScheda();
  const h=document.createElement('h2');
  if(!f){h.textContent='Mare aperto';s.appendChild(h);
   const n=document.createElement('p');n.className='nota';n.textContent=gradi(lat,'N','S')+', '+gradi(lon,'E','O');s.appendChild(n);return}
@@ -894,36 +943,78 @@ function scegli(lon,lat,vola,ff){
  const dl=document.createElement('dl');
  const riga=(k,v)=>{if(v==null||v==='')return;const t=document.createElement('dt');t.textContent=k;const d=document.createElement('dd');d.textContent=v;dl.append(t,d)};
  riga('Status',tipo(p));
- const c=CAP[p.a3];riga('Capitale',c?c.n:'—');
+ riga('Capitale',testoCapitale(CAP[p.a3]||[]));
  riga('Continente',CONT[p.cont]||p.cont);
  riga('Regione',SUB[p.sub]||p.sub);
  if(p.pop>0)riga('Popolazione',fmt.format(p.pop)+(p.popy?' (stima '+p.popy+')':''));
  riga('Superficie','≈ '+fmt.format(Math.round(d3.geoArea(f)*R*R/100)*100)+' km²');
- riga('Punto scelto',gradi(lat,'N','S')+', '+gradi(lon,'E','O'));
+ riga('Punto scelto',(luogo?luogo+', ':'')+gradi(lat,'N','S')+', '+gradi(lon,'E','O'));
  s.appendChild(dl);
  if(p.ty==='Disputed'||p.ty==='Indeterminate'||p.fc==='Unrecognized'){const a=document.createElement('p');a.className='avviso';a.textContent='Lo status di questo territorio è conteso: confini e dati seguono la rappresentazione de facto di Natural Earth.';s.appendChild(a)}
  if(vola)vola_(p.ly,p.lx,Math.min(alt,1.3));
 }
 
-function vola_(lat,lng,a){globo.pointOfView({lat,lng,altitude:a},1200);setTimeout(()=>{pov=globo.pointOfView();alt=pov.altitude;aggiornaEtichette();programma()},1260)}
+const fermo=matchMedia('(prefers-reduced-motion: reduce)').matches,stretto=matchMedia('(max-width:760px)');
+function vola_(lat,lng,a){
+ const ms=fermo?0:1200;
+ globo.pointOfView({lat,lng,altitude:a},ms);setTimeout(()=>{pov=globo.pointOfView();alt=pov.altitude;aggiornaEtichette();programma()},ms+60);
+}
+
+// ==== ricerca: solo confronto di nomi, provata da strumenti/prova-ricerca.js ====
+// i nomi si confrontano senza maiuscole, accenti e segni: «Costa d’Avorio», con l'apostrofo dell'iPhone, vale «Costa d'Avorio»
+const LETTERE={'ø':'o','ł':'l','đ':'d','ð':'d','þ':'th','ß':'ss','æ':'ae','œ':'oe','ı':'i'};
+const parole=t=>t.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[øłđðþßæœı]/g,c=>LETTERE[c]).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const unite=t=>parole(t).replace(/ /g,'');
+const ALIAS={olanda:'NLD',inghilterra:'GBR',granbretagna:'GBR'};
+// Stati dal più popoloso, poi capitali e città dalla più importante: a parità di corrispondenza vince il primo
+function indiceLuoghi(stati,capitali,citta){
+ const v=(tipo,n,lon,lat,x)=>Object.assign({tipo,n,lon,lat,s:parole(n),u:unite(n)},x);
+ return[...stati.map((p,i)=>v('stato',p.n,p.lx,p.ly,{i,a3:p.a3,pop:p.pop||0,alt:[unite(p.en),unite(p.iso)]})).sort((a,b)=>b.pop-a.pop),
+  ...capitali.map(c=>v('capitale',c.n,c.lon,c.lat,{a3:c.a3,z:c.s})).sort((a,b)=>a.z-b.z),
+  ...citta.map(c=>v('citta',c.n,c.lon,c.lat,{z:c.z})).sort((a,b)=>a.z-b.z)];
+}
+// nome intero; sigla, nome inglese o nome comune; inizio del nome; inizio di una parola del nome (solo Stati).
+// altri: gli Stati e le capitali che corrispondono ugualmente, quando non si è scritto un nome intero
+function cercaLuogo(testo,luoghi){
+ const u=unite(testo),s=' '+parole(testo);if(!u)return null;
+ const esatto=luoghi.find(x=>x.u===u);if(esatto)return{e:esatto,altri:[]};
+ const stato=x=>x.tipo==='stato',inizia=x=>x.u.startsWith(u),dentro=x=>stato(x)&&(' '+x.s).includes(s);
+ const e=luoghi.find(x=>stato(x)&&(x.alt.includes(u)||ALIAS[u]===x.a3))||luoghi.find(x=>stato(x)&&inizia(x))||luoghi.find(dentro)||luoghi.find(inizia);
+ if(!e)return null;
+ return{e,altri:[...new Set(luoghi.filter(x=>x!==e&&x.tipo!=='citta'&&(inizia(x)||dentro(x))).map(x=>x.n))].slice(0,3)};
+}
+// capitale nella scheda; r: ruolo della città, dove le sedi sono più d'una
+const testoCapitale=v=>v.map(c=>c.n+(c.r?' ('+c.r+')':'')).join(', ')||'—';
+// ==== fine ricerca ====
+
 // comandi
-const imposta=v=>{mix=+v;$('#mix').value=v;document.querySelectorAll('#preset button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===mix)));$('#legenda').style.opacity=mix>60?.45:1;ridisegna()};
+const imposta=v=>{mix=+v;$('#mix').value=v;document.querySelectorAll('#preset button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===mix)));$('#legenda').style.opacity=mix>60?.45:1;fondi()};
 $('#mix').addEventListener('input',e=>imposta(e.target.value));
 $('#preset').addEventListener('click',e=>{const b=e.target.closest('button');if(b)imposta(b.dataset.v)});
 [['confini','confini'],['idro','idro'],['grid','grid']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{on[k]=e.target.checked;ridisegna();mostraLinee()}));
 $('#bump').addEventListener('change',e=>{on.bump=e.target.checked;rilievo()});
 [['n-stati','stati'],['n-cap','cap'],['n-citta','citta'],['n-acque','acque'],['n-mari','mari'],['n-reg','reg'],['n-vette','vette']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{on[k]=e.target.checked;aggiornaEtichette()}));
-const fermo=matchMedia('(prefers-reduced-motion: reduce)').matches;
-$('#ruota').addEventListener('change',e=>{ctr.autoRotate=e.target.checked&&!fermo});
+$('#ruota').addEventListener('change',e=>{ctr.autoRotate=e.target.checked});
 $('#reset').addEventListener('click',()=>vola_(30,12,ALT0));
 $('#italia').addEventListener('click',()=>vaiA('Italia'));
+let LUOGHI=null,cercato=null;
 function vaiA(nome){
- const q=nome.trim().toLocaleLowerCase('it');if(!q)return;
- const f=P.find(f=>f.properties.n.toLocaleLowerCase('it')===q)||P.find(f=>f.properties.n.toLocaleLowerCase('it').startsWith(q))||P.find(f=>f.properties.en.toLowerCase()===q);
- if(f)scegli(f.properties.lx,f.properties.ly,true,f);
+ if(!P.length)return;
+ LUOGHI=LUOGHI||indiceLuoghi(P.map(f=>f.properties),E.capitali,E.citta);
+ const q=nome.trim(),r=cercaLuogo(q,LUOGHI),es=$('#esito');
+ es.textContent=!q?'':!r?'Nessuno Stato o città trovato per «'+q+'». Le città sono solo le principali, spesso con il nome inglese.':r.altri.length?'Anche: '+r.altri.join(', '):'';
+ if(!r)return;
+ if(stretto.matches)$('#cerca').blur(); // sul telefono la tastiera copre il globo
+ const x=r.e;
+ if(x.tipo==='stato'){scegli(x.lon,x.lat,true,P[x.i]);return}
+ // città: abbastanza vicino perché il suo nome compaia (vedi zl)
+ scegli(x.lon,x.lat,false,x.a3?P.find(f=>f.properties.a3===x.a3):statoVicino(x.lon,x.lat),x.n);
+ vola_(x.lat,x.lon,Math.min(alt,.5,Math.max(ctr.minDistance/100-1,x.a3?.5:2.2/2**(x.z-2.3))));
 }
-$('#cerca').addEventListener('change',e=>vaiA(e.target.value));
-$('#cerca').addEventListener('keydown',e=>{if(e.key==='Enter')vaiA(e.target.value)});
+// Invio e «change» arrivano insieme: la stessa ricerca si fa una volta sola
+$('#cerca').addEventListener('input',()=>{cercato=null});
+$('#cerca').addEventListener('keydown',e=>{if(e.key==='Enter'){cercato=e.target.value;vaiA(cercato)}});
+$('#cerca').addEventListener('change',e=>{if(e.target.value!==cercato)vaiA(e.target.value)});
 // Sole e stagioni: in tempo reale finché non si sceglie un altro momento; «Adesso» torna all'ora attuale
 $('#notte').addEventListener('change',e=>{sole.notte=e.target.checked;if(SOLE)SOLE.on.value=sole.notte?1:0;aggiornaSole()});
 $('#assi').addEventListener('change',e=>{sole.assi=e.target.checked;vista=''});
@@ -939,6 +1030,7 @@ $('#vluna').addEventListener('click',()=>{const l=luna(T);vola_(l.lat,l.lng,Math
 // di lato: dall'equatore, perpendicolarmente al piano dei due assi, dalla parte del Sole
 $('#vlato').addEventListener('click',()=>{const s=astro(T),a=giro(s.lngEcl+90),b=giro(s.lngEcl-90);vola_(0,Math.cos((s.lng-a)*K)>=Math.cos((s.lng-b)*K)?a:b,Math.max(alt,2.9))});
 const oraAttuale=()=>{if(vivo){T=Date.now();aggiornaSole()}};
+document.fonts?.addEventListener('loadingdone',()=>programma()); // con i caratteri definitivi cambia la larghezza dei nomi
 setInterval(oraAttuale,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)oraAttuale()});
 aggiornaSole();requestAnimationFrame(ciclo);

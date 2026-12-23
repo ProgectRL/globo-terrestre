@@ -28,6 +28,7 @@ Per provarlo in locale, apri la cartella con un qualunque server statico (per es
 | `manifest.webmanifest` | nome e icone per chi salva il sito sulla schermata Home di un telefono Android |
 | `img/icona-*.png` | icone: 180 px per iPhone, 192 e 512 px per Android (anche nella versione ritagliabile a cerchio), 32 px per la scheda del browser |
 | `strumenti/prepara-icone.py` | script che ridisegna le icone dalla carta fisica (non serve al sito) |
+| `strumenti/prova-ricerca.js` | prove della ricerca di Stati e città e delle capitali, da lanciare con `node strumenti/prova-ricerca.js` dopo aver toccato la ricerca o `data/etichette.json` (non serve al sito) |
 | `strumenti/prova-astronomia.js` | prove dei calcoli di Sole e Luna, da lanciare con `node strumenti/prova-astronomia.js` dopo averli toccati (non serve al sito) |
 
 Le librerie sono nel repository, non caricate da CDN, così il sito non smette di funzionare se un servizio esterno cambia.
@@ -42,17 +43,17 @@ Intorno al globo si vedono l'asse di rotazione terrestre con il piano dell'equat
 
 ### Luna
 
-La Luna gira intorno al globo nella sua posizione reale ed è illuminata dal Sole: la metà illuminata guarda sempre il Sole, e le fasi nascono dalla posizione della Luna rispetto alla Terra, senza essere disegnate a parte. La posizione viene dalle serie di Jean Meeus (*Astronomical Algorithms*, cap. 47), scritte anch'esse in `index.html`; gli istanti delle fasi coincidono con quelli pubblicati entro un minuto circa. Come per il Sole, distanza e dimensioni sono simboliche: la Luna vera sta a circa 60 raggi terrestri. Intorno al globo si vede l'orbita, tratteggiata, inclinata di circa 5° sul piano dell'eclittica, con i due nodi in cui lo attraversa. La Luna rivolge alla Terra sempre la stessa faccia, disegnata con la carta lunare della NASA.
+La Luna gira intorno al globo nella sua posizione reale ed è illuminata dal Sole: la metà illuminata guarda sempre il Sole, e le fasi nascono dalla posizione della Luna rispetto alla Terra, senza essere disegnate a parte. La posizione viene dalle serie di Jean Meeus (*Astronomical Algorithms*, cap. 47), scritte anch'esse in `index.html`; gli istanti delle fasi coincidono con quelli pubblicati entro due minuti. Come per il Sole, distanza e dimensioni sono simboliche: la Luna vera sta a circa 60 raggi terrestri. Intorno al globo si vede l'orbita, tratteggiata, inclinata di circa 5° sul piano dell'eclittica, con i due nodi in cui lo attraversa. La Luna rivolge alla Terra sempre la stessa faccia, disegnata con la carta lunare della NASA.
 
 Nel pannello un riquadro mostra la Luna come appare in cielo dal punto toccato sul globo, o cercato per nome (Roma finché non si sceglie nulla), con lo zenit in alto: fase, parte illuminata, altezza e direzione, oppure «sotto l'orizzonte». Nell'emisfero australe la falce appare capovolta. I pulsanti delle quattro fasi portano all'istante di Luna nuova, primo quarto, Luna piena e ultimo quarto della lunazione in corso; *Vista dalla Luna* mostra la Terra, che da lassù ha la fase opposta.
 
-Chi modifica i calcoli di Sole e Luna può provarli con `node strumenti/prova-astronomia.js`: lo script li confronta con gli esempi di Meeus, con le fasi di gennaio 2024 e con l'eclissi dell'8 aprile 2024.
+Chi modifica i calcoli di Sole e Luna può provarli con `node strumenti/prova-astronomia.js`: lo script li confronta con gli esempi di Meeus, con le fasi di gennaio 2024, con l'eclissi dell'8 aprile 2024 e con le 50 fasi del 2026 pubblicate dallo U.S. Naval Observatory.
 
 ### Sulla schermata Home del telefono
 
 Su iPhone (Safari: Condividi → Aggiungi alla schermata Home) e su Android (Chrome: menu → Aggiungi a schermata Home) il sito si salva con il nome «Globo» e un'icona propria: il globo con la carta fisica, il lato in ombra e l'asse dorato inclinato di 23,4°, su fondo blu notte. Aperto dall'icona, occupa tutto lo schermo senza la barra del browser. Le icone si ridisegnano con `python strumenti/prepara-icone.py` (servono numpy e Pillow), per esempio dopo aver cambiato la carta fisica.
 
-La carta fisica è la texture fissa del globo; la carta politica, i laghi, il reticolato e lo Stato scelto stanno su uno strato trasparente appena sopra. Per questo la fusione fisica/politica ridisegna solo lo strato, non l'immagine grande. La pagina sceglie l'immagine da 8192×4096 solo se la scheda grafica la supporta, lo schermo è grande e il dispositivo ha almeno 4 GB di memoria.
+La carta fisica è la texture fissa del globo; la carta politica, i laghi, il reticolato e lo Stato scelto stanno su uno strato trasparente appena sopra. La carta politica è un'immagine a parte, fusa con lo strato dalla scheda grafica: spostare il cursore Fisica/Politica non ridisegna nulla e resta fluido. La pagina sceglie l'immagine da 8192×4096 solo se la scheda grafica la supporta, lo schermo è grande e il dispositivo ha almeno 4 GB di memoria.
 
 ## Aggiornare i dati
 
@@ -70,7 +71,7 @@ Poi, con [mapshaper](https://github.com/mbloch/mapshaper) installato (`npm i -g 
 node strumenti/prepara-dati.js <cartella con i file scaricati>
 ```
 
-Lo script riscrive `data/paesi.json` e `data/idrografia.json` e aggiorna in `data/etichette.json` città, fiumi, laghi, mari, regioni e vette; le capitali restano come sono. Mari, regioni e vette già presenti conservano la loro posizione. I nomi italiani dei grandi fiumi extraeuropei, che Natural Earth non fornisce, sono in una tabella dentro lo script.
+Lo script riscrive `data/paesi.json` e `data/idrografia.json` e aggiorna in `data/etichette.json` città, fiumi, laghi, mari, regioni e vette; le capitali restano come sono, perché alcune in Natural Earth sono superate: quelle degli Stati sovrani sono state confrontate con Wikidata il 23 dicembre 2026 e corrette a mano (campo `r`: ruolo della città, dove le sedi sono più d'una). Mari, regioni e vette già presenti conservano la loro posizione. I nomi italiani dei grandi fiumi extraeuropei, che Natural Earth non fornisce, sono in una tabella dentro lo script.
 
 ### Carta fisica
 

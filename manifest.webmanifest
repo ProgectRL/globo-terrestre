@@ -1,7 +1,7 @@
 {
   "name": "Globo terrestre",
   "short_name": "Globo",
-  "description": "Globo terrestre 3D interattivo con carta fisica e politica, giorno e notte in tempo reale e inclinazione dell'asse terrestre.",
+  "description": "Globo terrestre 3D interattivo con carta fisica e politica, giorno e notte in tempo reale, inclinazione dell'asse terrestre e la Luna con le sue fasi.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",

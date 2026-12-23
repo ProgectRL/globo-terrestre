@@ -59,6 +59,8 @@ const FIUMI_IT = {
 };
 // città italiane: Natural Earth usa la forma inglese, il nome locale è quello italiano
 const CITTA_IT = { 'Naples': 'Napoli', 'Milan': 'Milano', 'Genoa': 'Genova', 'Venice': 'Venezia', 'Florence': 'Firenze', 'Turin': 'Torino', 'Padua': 'Padova', 'Syracuse': 'Siracusa', 'Leghorn': 'Livorno', 'Mantua': 'Mantova' };
+// per Natural Earth sono ancora capitali; quelle attuali sono in data/etichette.json, corrette a mano (vedi README)
+const EX_CAPITALI = new Set(['Dar es Salaam', 'Bujumbura', 'Malabo']);
 const LAGHI_IT = { 'Grande Orsi': 'Grande Lago degli Orsi', 'Grande Schiavi': 'Grande Lago degli Schiavi', 'Trasimeno': 'Lago Trasimeno', 'Costanza': 'Lago di Costanza' };
 const PAROLA_LAGO = /^(lago|laghi|lac|lake|loch|lough|mar |bacino|invaso)|\b(lake|lac|nuur|hu|köl|kul|göl|gölü|ozero|järvi|jarvi|sjön|vatn|see|meer)$/i;
 function nomeLago(p) {
@@ -110,7 +112,7 @@ const et = JSON.parse(fs.readFileSync(path.join(DATA, 'etichette.json'), 'utf8')
 
 const vicinoCapitale = (lon, lat) => et.capitali.some(c => Math.abs(c.lon - lon) < 0.15 && Math.abs(c.lat - lat) < 0.15);
 et.citta = carica('ne_10m_populated_places_simple.geojson')
-  .filter(f => !/Admin-0 capital|Station/i.test(f.properties.featurecla) && f.properties.min_zoom <= 7)
+  .filter(f => (!/Admin-0 capital|Station/i.test(f.properties.featurecla) || EX_CAPITALI.has(f.properties.name)) && f.properties.min_zoom <= 7)
   .map(f => { const p = f.properties, [lon, lat] = f.geometry.coordinates; return { n: ((p.adm0_a3 === 'ITA' && CITTA_IT[p.name]) || p.name).replace(/\s+/g, ' '), z: r1(p.min_zoom), pop: p.pop_max, lon: r2(lon), lat: r2(lat) } })
   .filter(c => !vicinoCapitale(c.lon, c.lat))
   .sort((a, b) => a.z - b.z || b.pop - a.pop)
